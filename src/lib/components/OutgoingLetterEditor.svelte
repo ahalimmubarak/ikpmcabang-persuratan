@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { ChevronDown } from '@lucide/svelte';
 	import LetterPreview, {
 		type OrgInfo,
 		type OutgoingContent,
@@ -182,6 +183,17 @@
 	);
 	const dualDate = $derived(formatDualDate(dateMasehi, hijriOffset));
 	const isCancelled = $derived(letterStatus === 'cancelled');
+
+	let openSections = $state({ s1: true, s2: false, s3: false });
+
+	function ensureRequiredSectionsOpen() {
+		if (!subject.trim() || !dateMasehi || (isManualNumber && !manualLetterNumber.trim())) {
+			openSections.s1 = true;
+		}
+		if (!content.recipientName.trim()) {
+			openSections.s2 = true;
+		}
+	}
 </script>
 
 {#if errorMsg}
@@ -197,14 +209,24 @@
 		method="POST"
 		action={isEdit ? '?/update' : '?/create'}
 		use:enhance
-		class="xl:col-span-5 bg-white rounded-xl border border-slate-200 p-5 space-y-5"
+		class="xl:col-span-5 bg-white rounded-xl border border-slate-200 p-5 space-y-3"
 	>
 		<input type="hidden" name="contentJson" value={JSON.stringify(content)} />
 
-		<div class="space-y-3">
-			<h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wide border-b border-slate-100 pb-2">
-				1. Identitas & Penomoran
-			</h2>
+		<!-- Bagian 1: Identitas & Penomoran -->
+		<div class="rounded-lg border border-slate-200 overflow-hidden">
+			<button
+				type="button"
+				onclick={() => (openSections.s1 = !openSections.s1)}
+				aria-expanded={openSections.s1}
+				class="w-full flex items-center justify-between gap-2 px-4 py-3 bg-slate-50 hover:bg-slate-100/80 text-left cursor-pointer transition"
+			>
+				<span class="text-sm font-semibold text-slate-900 uppercase tracking-wide">
+					1. Identitas &amp; Penomoran
+				</span>
+				<ChevronDown class="w-4 h-4 text-slate-500 shrink-0 transition-transform {openSections.s1 ? 'rotate-180' : ''}" />
+			</button>
+			<div class="p-4 space-y-3 border-t border-slate-100 {openSections.s1 ? '' : 'hidden'}">
 
 			<div class="grid grid-cols-2 gap-3">
 				<div>
@@ -290,18 +312,34 @@
 			</div>
 
 			<div>
-				<label for="subject" class="block text-xs font-medium text-slate-700 mb-1">Perihal/Hal</label>
+				<label for="subject" class="block text-xs font-medium text-slate-700 mb-1">
+					Perihal/Hal <span class="font-normal text-slate-400">(gunakan &lt;br&gt; untuk baris baru)</span>
+				</label>
 				<input id="subject" name="subject" type="text" bind:value={subject} required placeholder="Contoh: Permohonan Peminjaman Tempat" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+			</div>
 			</div>
 		</div>
 
-		<div class="space-y-3">
-			<h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wide border-b border-slate-100 pb-2">
-				2. Tujuan & Isi Surat
-			</h2>
+		<!-- Bagian 2: Tujuan & Isi Surat -->
+		<div class="rounded-lg border border-slate-200 overflow-hidden">
+			<button
+				type="button"
+				onclick={() => (openSections.s2 = !openSections.s2)}
+				aria-expanded={openSections.s2}
+				class="w-full flex items-center justify-between gap-2 px-4 py-3 bg-slate-50 hover:bg-slate-100/80 text-left cursor-pointer transition"
+			>
+				<span class="text-sm font-semibold text-slate-900 uppercase tracking-wide">
+					2. Tujuan &amp; Isi Surat
+				</span>
+				<ChevronDown class="w-4 h-4 text-slate-500 shrink-0 transition-transform {openSections.s2 ? 'rotate-180' : ''}" />
+			</button>
+			<div class="p-4 space-y-3 border-t border-slate-100 {openSections.s2 ? '' : 'hidden'}">
+
 			<div class="grid grid-cols-2 gap-3">
 				<div>
-					<label for="recipientName" class="block text-xs font-medium text-slate-700 mb-1">Kepada Yth.</label>
+					<label for="recipientName" class="block text-xs font-medium text-slate-700 mb-1">
+						Kepada Yth. <span class="font-normal text-slate-400">(bisa pakai &lt;br&gt;)</span>
+					</label>
 					<input id="recipientName" type="text" bind:value={content.recipientName} required placeholder="Nama/Jabatan Tujuan" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm" />
 				</div>
 				<div>
@@ -406,13 +444,23 @@
 				<label for="closingGreeting" class="block text-xs font-medium text-slate-700 mb-1">Salam Penutup (Italic)</label>
 				<input id="closingGreeting" type="text" bind:value={content.closingGreeting} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm italic" />
 			</div>
+			</div>
 		</div>
 
-		<!-- Blok Pengesahan, Stempel & Tembusan -->
-		<div class="space-y-3">
-			<h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wide border-b border-slate-100 pb-2">
-				3. Pengesahan, Stempel & Tembusan
-			</h2>
+		<!-- Bagian 3: Pengesahan, Stempel & Tembusan -->
+		<div class="rounded-lg border border-slate-200 overflow-hidden">
+			<button
+				type="button"
+				onclick={() => (openSections.s3 = !openSections.s3)}
+				aria-expanded={openSections.s3}
+				class="w-full flex items-center justify-between gap-2 px-4 py-3 bg-slate-50 hover:bg-slate-100/80 text-left cursor-pointer transition"
+			>
+				<span class="text-sm font-semibold text-slate-900 uppercase tracking-wide">
+					3. Pengesahan, Stempel &amp; Tembusan
+				</span>
+				<ChevronDown class="w-4 h-4 text-slate-500 shrink-0 transition-transform {openSections.s3 ? 'rotate-180' : ''}" />
+			</button>
+			<div class="p-4 space-y-3 border-t border-slate-100 {openSections.s3 ? '' : 'hidden'}">
 
 			<div class="grid grid-cols-2 gap-3">
 				<div>
@@ -587,6 +635,7 @@
 					Tampilkan QR Code Verifikasi Keaslian (Kanan Bawah)
 				</label>
 			</div>
+			</div>
 		</div>
 
 		{#if !isCancelled}
@@ -595,6 +644,7 @@
 					type="submit"
 					name="intent"
 					value="draft"
+					onclick={ensureRequiredSectionsOpen}
 					class="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
 				>
 					Simpan Draf
@@ -603,6 +653,7 @@
 					type="submit"
 					name="intent"
 					value="final"
+					onclick={ensureRequiredSectionsOpen}
 					class="flex-1 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800 cursor-pointer"
 				>
 					Simpan Final & Terbitkan Nomor

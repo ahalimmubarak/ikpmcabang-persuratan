@@ -228,7 +228,11 @@
 					<tr>
 						<td class="w-14 align-top">Perihal</td>
 						<td class="w-4 align-top">:</td>
-						<td class="font-bold">{subject || '(Perihal surat)'}</td>
+						<td class="font-bold">
+							{#each splitKopLines(subject || '(Perihal surat)') as line, idx}
+								{#if idx > 0}<br />{/if}{line}
+							{/each}
+						</td>
 					</tr>
 				</tbody>
 			</table>
@@ -244,7 +248,11 @@
 			<!-- TUJUAN SURAT -->
 			<div class="mt-5">
 				<div>Kepada Yth.</div>
-				<div class="font-bold">{content.recipientName || '................................'}</div>
+				<div class="font-bold">
+					{#each splitKopLines(content.recipientName || '................................') as line, idx}
+						{#if idx > 0}<br />{/if}{line}
+					{/each}
+				</div>
 				{#if content.recipientPlace}
 					<div>di</div>
 					<div class="pl-8">{content.recipientPlace}</div>

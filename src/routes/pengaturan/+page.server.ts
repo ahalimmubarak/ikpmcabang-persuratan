@@ -109,6 +109,7 @@ export const actions: Actions = {
 
 		const [existing] = await db.select().from(organizationSettings).limit(1);
 		let logoFileId = existing?.logoFileId ?? null;
+		let appLogoFileId = existing?.appLogoFileId ?? null;
 		let stampFileId = existing?.stampFileId ?? null;
 
 		try {
@@ -121,6 +122,17 @@ export const actions: Actions = {
 					maxBytes: 5 * 1024 * 1024
 				});
 				logoFileId = saved.id;
+			}
+
+			const appLogoFile = formData.get('appLogoFile');
+			if (appLogoFile instanceof File && appLogoFile.size > 0) {
+				const saved = await saveUploadedFile({
+					file: appLogoFile,
+					category: 'logo',
+					allowedKinds: ['png', 'jpg', 'webp'],
+					maxBytes: 5 * 1024 * 1024
+				});
+				appLogoFileId = saved.id;
 			}
 
 			const stampFile = formData.get('stampFile');
@@ -146,6 +158,7 @@ export const actions: Actions = {
 				.set({
 					...parsed.data,
 					logoFileId,
+					appLogoFileId,
 					stampFileId,
 					updatedAt: new Date()
 				})
@@ -154,6 +167,7 @@ export const actions: Actions = {
 			await db.insert(organizationSettings).values({
 				...parsed.data,
 				logoFileId,
+				appLogoFileId,
 				stampFileId
 			});
 		}

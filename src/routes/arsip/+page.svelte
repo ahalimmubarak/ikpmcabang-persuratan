@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageData } from './$types.js';
 	import { formatMasehiIndonesia } from '#lib/utils/date.js';
+	import { splitKopLines } from '#lib/letter/typography.js';
 
 	let { data }: { data: PageData } = $props();
 </script>
@@ -80,12 +81,12 @@
 							<td class="px-4 py-3 font-mono text-xs">{item.letterNumber || '(Draf)'}</td>
 							<td class="px-4 py-3 text-slate-600 whitespace-nowrap">{formatMasehiIndonesia(item.dateMasehi)}</td>
 							<td class="px-4 py-3">
-								<div class="font-medium text-slate-900">{item.subject}</div>
+								<div class="font-medium text-slate-900">{splitKopLines(item.subject).join(' ')}</div>
 								{#if item.tags}
 									<div class="text-xs text-slate-500 mt-0.5">Tag: {item.tags}</div>
 								{/if}
 							</td>
-							<td class="px-4 py-3 text-slate-700">{item.party}</td>
+							<td class="px-4 py-3 text-slate-700">{splitKopLines(item.party).join(' ')}</td>
 							<td class="px-4 py-3">
 								{#if files.length === 0}
 									<span class="text-xs text-slate-400">-</span>

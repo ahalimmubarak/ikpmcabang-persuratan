@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { formatMasehiIndonesia } from '#lib/utils/date.js';
+	import { splitKopLines } from '#lib/letter/typography.js';
 	import type { ActionData, PageData } from './$types.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -125,8 +126,8 @@
 								</span>
 							</td>
 							<td class="px-4 py-2.5 font-mono text-xs">{row.letterNumber || '(Draf)'}</td>
-							<td class="px-4 py-2.5 font-medium">{row.subject}</td>
-							<td class="px-4 py-2.5 text-slate-600">{row.party}</td>
+							<td class="px-4 py-2.5 font-medium">{splitKopLines(row.subject).join(' ')}</td>
+							<td class="px-4 py-2.5 text-slate-600">{splitKopLines(row.party).join(' ')}</td>
 						</tr>
 					{/each}
 				{/if}

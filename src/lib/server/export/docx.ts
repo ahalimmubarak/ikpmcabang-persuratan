@@ -242,7 +242,12 @@ export async function generateOutgoingLetterDocx(params: {
 				}),
 				new TableCell({
 					borders: noBorders,
-					children: [new Paragraph({ children: [new TextRun({ text: value, bold: boldValue, size: bodySize, font: 'Arial' })] })]
+					children: (splitKopLines(value).length > 0 ? splitKopLines(value) : ['']).map(
+						(line) =>
+							new Paragraph({
+								children: [new TextRun({ text: line, bold: boldValue, size: bodySize, font: 'Arial' })]
+							})
+					)
 				})
 			]
 		});
@@ -306,17 +311,23 @@ export async function generateOutgoingLetterDocx(params: {
 			indent: { left: bodyLeftTwip },
 			children: [new TextRun({ text: 'Kepada Yth.', size: bodySize, font: 'Arial' })]
 		}),
-		new Paragraph({
-			indent: { left: bodyLeftTwip },
-			children: [
-				new TextRun({
-					text: params.content.recipientName || '................................',
-					bold: true,
-					size: bodySize,
-					font: 'Arial'
+		...(splitKopLines(params.content.recipientName || '................................').length > 0
+			? splitKopLines(params.content.recipientName || '................................')
+			: ['................................']
+		).map(
+			(line) =>
+				new Paragraph({
+					indent: { left: bodyLeftTwip },
+					children: [
+						new TextRun({
+							text: line,
+							bold: true,
+							size: bodySize,
+							font: 'Arial'
+						})
+					]
 				})
-			]
-		}),
+		),
 		...(params.content.recipientPlace
 			? [
 					new Paragraph({

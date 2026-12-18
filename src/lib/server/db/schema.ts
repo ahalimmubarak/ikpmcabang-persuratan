@@ -33,6 +33,7 @@ export const organizationSettings = mysqlTable('organization_settings', {
 	website: varchar('website', { length: 150 }).notNull().default(''),
 	phone: varchar('phone', { length: 50 }).notNull().default(''),
 	logoFileId: int('logo_file_id'),
+	appLogoFileId: int('app_logo_file_id'),
 	stampFileId: int('stamp_file_id'),
 	kopVariant: varchar('kop_variant', { length: 10 }).notNull().default('color'), // 'color' | 'bw'
 	numberingMode: varchar('numbering_mode', { length: 20 }).notNull().default('combined'), // 'combined' | 'per_type'

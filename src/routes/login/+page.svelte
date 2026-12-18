@@ -1,15 +1,17 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import type { ActionData } from './$types.js';
+	import type { ActionData, PageData } from './$types.js';
 
-	let { form }: { form: ActionData } = $props();
+	let { data, form }: { data: PageData; form: ActionData } = $props();
 	let loading = $state(false);
 </script>
 
 <div class="min-h-screen flex items-center justify-center bg-slate-100 px-4">
 	<div class="w-full max-w-md bg-white rounded-xl shadow-sm border border-slate-200 p-8">
 		<div class="mb-6 text-center">
-			<img src="/logo-ikpm.png" alt="Logo IKPM" class="mx-auto h-16 w-auto object-contain mb-3" />
+			{#if data.appLogoUrl}
+				<img src={data.appLogoUrl} alt={data.orgName} class="mx-auto h-16 w-auto object-contain mb-3" />
+			{/if}
 			<h1 class="text-xl font-semibold text-slate-900">Sistem Persuratan Organisasi</h1>
 			<p class="text-sm text-slate-500 mt-1">Masuk untuk mengelola surat masuk, surat keluar, dan arsip.</p>
 		</div>

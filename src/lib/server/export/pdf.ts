@@ -227,7 +227,7 @@ export async function generateOutgoingLetterPdf(params: {
 					body: [
 						['Nomor', ':', params.letterNumber || '(Draf)'],
 						['Lamp.', ':', params.attachment || '-'],
-						['Perihal', ':', { text: params.subject, bold: true }]
+						['Perihal', ':', { text: splitKopLines(params.subject).join('\n'), bold: true }]
 					]
 				},
 				layout: {
@@ -265,7 +265,10 @@ export async function generateOutgoingLetterPdf(params: {
 		fontSize: bodyPt,
 		stack: [
 			{ text: 'Kepada Yth.' },
-			{ text: params.content.recipientName || '................................', bold: true },
+			{
+				text: splitKopLines(params.content.recipientName || '................................').join('\n'),
+				bold: true
+			},
 			...(params.content.recipientPlace
 				? [{ text: 'di' }, { text: params.content.recipientPlace, margin: [24, 0, 0, 0] }]
 				: [])

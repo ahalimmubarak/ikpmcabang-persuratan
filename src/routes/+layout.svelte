@@ -51,18 +51,22 @@
 	);
 </script>
 
+<svelte:head>
+	{#if data.appLogoUrl}
+		<link rel="icon" href={data.appLogoUrl} />
+	{/if}
+</svelte:head>
+
 {#if showShell}
 	<div class="min-h-screen flex bg-slate-50 text-slate-900">
 		<!-- Sidebar Desktop -->
 		<aside class="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-slate-200">
-			<div class="px-5 py-5 border-b border-slate-200">
-				<div class="flex items-center gap-3">
-					<img src="/logo-ikpm.png" alt="Logo" class="h-10 w-auto object-contain shrink-0" />
-					<div class="min-w-0">
-						<p class="text-sm font-semibold text-slate-900 truncate">{data.orgName}</p>
-						<p class="text-xs text-slate-500 truncate">{data.subOrgName || 'Sekretariat Cabang'}</p>
-					</div>
-				</div>
+			<div class="px-5 py-4 border-b border-slate-200 flex items-center justify-start">
+				{#if data.appLogoUrl}
+					<img src={data.appLogoUrl} alt={data.orgName} class="h-12 w-auto object-contain" />
+				{:else}
+					<span class="text-sm font-bold text-slate-900">{data.orgName}</span>
+				{/if}
 			</div>
 
 			<nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
@@ -103,9 +107,12 @@
 		<!-- Mobile Header -->
 		<div class="flex-1 lg:pl-64 flex flex-col min-w-0">
 			<header class="lg:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
-				<div class="flex items-center gap-2.5">
-					<img src="/logo-ikpm.png" alt="Logo" class="h-8 w-auto object-contain" />
-					<span class="font-semibold text-sm text-slate-900">{data.orgName}</span>
+				<div class="flex items-center">
+					{#if data.appLogoUrl}
+						<img src={data.appLogoUrl} alt={data.orgName} class="h-8 w-auto object-contain" />
+					{:else}
+						<span class="text-sm font-bold text-slate-900">{data.orgName}</span>
+					{/if}
 				</div>
 				<button
 					type="button"
@@ -147,7 +154,7 @@
 				</div>
 			{/if}
 
-			<main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+			<main class="flex-1 p-4 sm:p-6 lg:p-8 w-full">
 				{@render children()}
 			</main>
 		</div>

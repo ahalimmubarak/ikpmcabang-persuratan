@@ -86,12 +86,20 @@
 				</select>
 			</div>
 
-			<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:col-span-2 pt-2 border-t border-slate-100">
+			<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 md:col-span-2 pt-2 border-t border-slate-100">
 				<div>
-					<label for="logoFile" class="block text-sm font-medium text-slate-700 mb-1">Logo Organisasi (PNG/JPG/WEBP)</label>
+					<label for="logoFile" class="block text-sm font-medium text-slate-700 mb-1">Logo Kop Surat (PNG/JPG/WEBP)</label>
 					<input id="logoFile" name="logoFile" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-medium hover:file:bg-slate-200" />
 					{#if data.org?.logoFileId}
-						<img src="/api/files/{data.org.logoFileId}" alt="Logo organisasi" class="mt-2 h-14 object-contain border border-slate-200 rounded p-1" />
+						<img src="/api/files/{data.org.logoFileId}" alt="Logo kop surat" class="mt-2 h-14 object-contain border border-slate-200 rounded p-1" />
+					{/if}
+				</div>
+				<div>
+					<label for="appLogoFile" class="block text-sm font-medium text-slate-700 mb-1">Logo Aplikasi &amp; Favicon (PNG/JPG/WEBP)</label>
+					<input id="appLogoFile" name="appLogoFile" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-medium hover:file:bg-slate-200" />
+					<p class="mt-1 text-[11px] text-slate-500">Opsional. Dipakai untuk sidebar, halaman login, verifikasi, dan favicon tab browser. Jika kosong, memakai Logo Kop Surat.</p>
+					{#if data.org?.appLogoFileId}
+						<img src="/api/files/{data.org.appLogoFileId}" alt="Logo aplikasi" class="mt-2 h-14 object-contain border border-slate-200 rounded p-1" />
 					{/if}
 				</div>
 				<div>

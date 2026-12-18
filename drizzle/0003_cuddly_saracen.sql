@@ -1,0 +1,1 @@
+ALTER TABLE `organization_settings` ADD `app_logo_file_id` int;

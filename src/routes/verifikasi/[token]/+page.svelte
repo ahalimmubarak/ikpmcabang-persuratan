@@ -9,7 +9,9 @@
 <div class="min-h-screen bg-slate-100 flex items-center justify-center px-4 py-10">
 	<div class="w-full max-w-lg bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
 		<div class="text-center border-b border-slate-100 pb-4">
-			<img src="/logo-ikpm.png" alt="Logo IKPM" class="mx-auto h-14 w-auto object-contain mb-2" />
+			{#if data.appLogoUrl}
+				<img src={data.appLogoUrl} alt={data.orgName} class="mx-auto h-14 w-auto object-contain mb-2" />
+			{/if}
 			<h1 class="text-lg font-semibold text-slate-900">Verifikasi Keaslian Surat</h1>
 			{#if data.found && data.org}
 				<p class="text-xs text-slate-500 mt-0.5">
@@ -60,11 +62,11 @@
 				</div>
 				<div class="flex justify-between gap-4 border-b border-slate-100 pb-2">
 					<dt class="text-slate-500">Perihal</dt>
-					<dd class="font-medium text-slate-900 text-right">{data.letter.subject}</dd>
+					<dd class="font-medium text-slate-900 text-right">{splitKopLines(data.letter.subject).join(' ')}</dd>
 				</div>
 				<div class="flex justify-between gap-4 border-b border-slate-100 pb-2">
 					<dt class="text-slate-500">Tujuan</dt>
-					<dd class="text-slate-900 text-right">{data.letter.party}</dd>
+					<dd class="text-slate-900 text-right">{splitKopLines(data.letter.party).join(' ')}</dd>
 				</div>
 				{#if data.letter.signerNames.length > 0}
 					<div class="pt-1">

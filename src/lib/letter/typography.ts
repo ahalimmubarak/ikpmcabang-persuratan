@@ -11,7 +11,7 @@ export const LETTER_TYPOGRAPHY = {
 	kopAddressLineHeight: 1.3,
 	bodyLineHeight: 1.5,
 	colorBlack: '#000000',
-	colorMuted: '#333333',
+	colorMuted: '#000000',
 	colorLink: '#0000EE'
 } as const;
 

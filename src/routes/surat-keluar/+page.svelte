@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageData } from './$types.js';
 	import { formatMasehiIndonesia } from '#lib/utils/date.js';
+	import { splitKopLines } from '#lib/letter/typography.js';
 	import { Plus, Filter } from '@lucide/svelte';
 
 	let { data }: { data: PageData } = $props();
@@ -86,8 +87,8 @@
 							</td>
 							<td class="px-4 py-3 text-slate-600 whitespace-nowrap">{formatMasehiIndonesia(item.dateMasehi)}</td>
 							<td class="px-4 py-3 text-slate-700">{item.typeName || '-'}</td>
-							<td class="px-4 py-3 font-medium text-slate-900">{item.subject}</td>
-							<td class="px-4 py-3 text-slate-600">{item.party}</td>
+							<td class="px-4 py-3 font-medium text-slate-900">{splitKopLines(item.subject).join(' ')}</td>
+							<td class="px-4 py-3 text-slate-600">{splitKopLines(item.party).join(' ')}</td>
 							<td class="px-4 py-3">
 								<span class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium {badge.cls}">
 									{badge.label}
