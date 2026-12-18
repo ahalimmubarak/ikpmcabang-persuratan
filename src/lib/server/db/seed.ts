@@ -43,7 +43,7 @@ export async function runSeed() {
 	const [{ totalSections }] = await db.select({ totalSections: count() }).from(sections);
 	if (Number(totalSections) === 0) {
 		await db.insert(sections).values([
-			{ code: 'A', name: 'Pimpinan / Ketua', isActive: true },
+			{ code: 'A', name: 'Pimpinan/Ketua', isActive: true },
 			{ code: 'B', name: 'Sekretariat', isActive: true },
 			{ code: 'C', name: 'Bendahara', isActive: true }
 		]);

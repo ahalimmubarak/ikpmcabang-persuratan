@@ -109,7 +109,7 @@
 					<th class="px-4 py-3">Arah</th>
 					<th class="px-4 py-3">Nomor Surat</th>
 					<th class="px-4 py-3">Perihal</th>
-					<th class="px-4 py-3">Pengirim / Tujuan</th>
+					<th class="px-4 py-3">Pengirim/Tujuan</th>
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-slate-100">

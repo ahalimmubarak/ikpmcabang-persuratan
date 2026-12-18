@@ -29,7 +29,8 @@
 		errorMsg = '',
 		successMsg = '',
 		isEdit = false,
-		letterStatus = 'draft'
+		letterStatus = 'draft',
+		verificationUrl = ''
 	}: {
 		org: OrgInfo | null;
 		letterTypes: LetterTypeOption[];
@@ -53,6 +54,7 @@
 		successMsg?: string;
 		isEdit?: boolean;
 		letterStatus?: string;
+		verificationUrl?: string;
 	} = $props();
 
 	const defaultContent: OutgoingContent = {
@@ -84,6 +86,9 @@
 		signer3Id: initialData?.content?.signer3Id ?? null,
 		signer3Label: initialData?.content?.signer3Label ?? 'Mengetahui,',
 		showSignatureImages: initialData?.content?.showSignatureImages ?? true,
+		sig1Transform: initialData?.content?.sig1Transform ?? { offsetX: 0, offsetY: 0, scale: 1, rotate: 0 },
+		sig2Transform: initialData?.content?.sig2Transform ?? { offsetX: 0, offsetY: 0, scale: 1, rotate: 0 },
+		sig3Transform: initialData?.content?.sig3Transform ?? { offsetX: 0, offsetY: 0, scale: 1, rotate: 0 },
 		showStamp: initialData?.content?.showStamp ?? false,
 		stampOffsetX: initialData?.content?.stampOffsetX ?? -18,
 		stampOffsetY: initialData?.content?.stampOffsetY ?? 0,
@@ -95,7 +100,8 @@
 		tembusanList:
 			initialData?.content?.tembusanList && initialData.content.tembusanList.length > 0
 				? initialData.content.tembusanList
-				: ['']
+				: [''],
+		showQrCode: initialData?.content?.showQrCode ?? true
 	};
 
 	let letterTypeId = $state(initialData?.letterTypeId ?? letterTypes[0]?.id ?? 0);
@@ -274,7 +280,7 @@
 					<label for="paperSize" class="block text-xs font-medium text-slate-700 mb-1">Ukuran Kertas</label>
 					<select id="paperSize" name="paperSize" bind:value={paperSize} class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white">
 						<option value="A4">A4 (Surat Umum)</option>
-						<option value="F4">F4 (SK / Berita Acara)</option>
+						<option value="F4">F4 (SK/Berita Acara)</option>
 					</select>
 				</div>
 				<div>
@@ -284,7 +290,7 @@
 			</div>
 
 			<div>
-				<label for="subject" class="block text-xs font-medium text-slate-700 mb-1">Perihal / Hal</label>
+				<label for="subject" class="block text-xs font-medium text-slate-700 mb-1">Perihal/Hal</label>
 				<input id="subject" name="subject" type="text" bind:value={subject} required placeholder="Contoh: Permohonan Peminjaman Tempat" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
 			</div>
 		</div>
@@ -296,11 +302,11 @@
 			<div class="grid grid-cols-2 gap-3">
 				<div>
 					<label for="recipientName" class="block text-xs font-medium text-slate-700 mb-1">Kepada Yth.</label>
-					<input id="recipientName" type="text" bind:value={content.recipientName} required placeholder="Nama / Jabatan Tujuan" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm" />
+					<input id="recipientName" type="text" bind:value={content.recipientName} required placeholder="Nama/Jabatan Tujuan" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm" />
 				</div>
 				<div>
 					<label for="recipientPlace" class="block text-xs font-medium text-slate-700 mb-1">di (Tempat)</label>
-					<input id="recipientPlace" type="text" bind:value={content.recipientPlace} placeholder="Tempat / Kota" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm" />
+					<input id="recipientPlace" type="text" bind:value={content.recipientPlace} placeholder="Tempat/Kota" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm" />
 				</div>
 			</div>
 
@@ -367,7 +373,7 @@
 			<div class="p-3 rounded-lg border border-slate-200 space-y-2">
 				<label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
 					<input type="checkbox" bind:checked={content.hasEventDetails} />
-					Sertakan Blok Detail Acara (Undangan / Kegiatan)
+					Sertakan Blok Detail Acara (Undangan/Kegiatan)
 				</label>
 				{#if content.hasEventDetails}
 					<div class="grid grid-cols-2 gap-2 pt-2">
@@ -461,7 +467,7 @@
 				</div>
 			{/if}
 
-			<div class="p-3 rounded-lg border border-slate-200 space-y-2">
+			<div class="p-3 rounded-lg border border-slate-200 space-y-3">
 				<div class="flex flex-wrap gap-4">
 					<label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
 						<input type="checkbox" bind:checked={content.showSignatureImages} />
@@ -472,23 +478,62 @@
 						Pasang Stempel
 					</label>
 				</div>
+
+				{#if content.showSignatureImages}
+					{@const sigSlots = [
+						{ label: 'TTD 1', t: (content.sig1Transform ??= { offsetX: 0, offsetY: 0, scale: 1, rotate: 0 }) },
+						{ label: 'TTD 2', t: (content.sig2Transform ??= { offsetX: 0, offsetY: 0, scale: 1, rotate: 0 }) },
+						...(content.signatureColumns === 3
+							? [{ label: 'TTD 3', t: (content.sig3Transform ??= { offsetX: 0, offsetY: 0, scale: 1, rotate: 0 }) }]
+							: [])
+					]}
+					<div class="space-y-2 pt-2 border-t border-slate-100">
+						{#each sigSlots as slot}
+							<div class="space-y-1">
+								<div class="text-[11px] font-semibold text-slate-700">Atur {slot.label}</div>
+								<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+									<div>
+										<span class="block text-[10px] text-slate-500">Geser X ({slot.t.offsetX}px)</span>
+										<input type="range" min="-80" max="80" bind:value={slot.t.offsetX} class="w-full" />
+									</div>
+									<div>
+										<span class="block text-[10px] text-slate-500">Geser Y ({slot.t.offsetY}px)</span>
+										<input type="range" min="-50" max="50" bind:value={slot.t.offsetY} class="w-full" />
+									</div>
+									<div>
+										<span class="block text-[10px] text-slate-500">Ukuran ({Math.round(slot.t.scale * 100)}%)</span>
+										<input type="range" min="0.5" max="2" step="0.05" bind:value={slot.t.scale} class="w-full" />
+									</div>
+									<div>
+										<span class="block text-[10px] text-slate-500">Putar ({slot.t.rotate}°)</span>
+										<input type="range" min="-180" max="180" step="1" bind:value={slot.t.rotate} class="w-full" />
+									</div>
+								</div>
+							</div>
+						{/each}
+					</div>
+				{/if}
+
 				{#if content.showStamp}
-					<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-						<div>
-							<label for="stX" class="block text-[11px] text-slate-600">Geser X ({content.stampOffsetX}px)</label>
-							<input id="stX" type="range" min="-80" max="150" bind:value={content.stampOffsetX} class="w-full" />
-						</div>
-						<div>
-							<label for="stY" class="block text-[11px] text-slate-600">Geser Y ({content.stampOffsetY}px)</label>
-							<input id="stY" type="range" min="-60" max="60" bind:value={content.stampOffsetY} class="w-full" />
-						</div>
-						<div>
-							<label for="stScale" class="block text-[11px] text-slate-600">Ukuran ({Math.round(content.stampScale * 100)}%)</label>
-							<input id="stScale" type="range" min="0.6" max="2" step="0.05" bind:value={content.stampScale} class="w-full" />
-						</div>
-						<div>
-							<label for="stRot" class="block text-[11px] text-slate-600">Putar ({content.stampRotate ?? 0}°)</label>
-							<input id="stRot" type="range" min="-180" max="180" step="1" bind:value={content.stampRotate} class="w-full" />
+					<div class="pt-2 border-t border-slate-100 space-y-1">
+						<div class="text-[11px] font-semibold text-slate-700">Atur Stempel</div>
+						<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+							<div>
+								<label for="stX" class="block text-[10px] text-slate-500">Geser X ({content.stampOffsetX}px)</label>
+								<input id="stX" type="range" min="-80" max="150" bind:value={content.stampOffsetX} class="w-full" />
+							</div>
+							<div>
+								<label for="stY" class="block text-[10px] text-slate-500">Geser Y ({content.stampOffsetY}px)</label>
+								<input id="stY" type="range" min="-60" max="60" bind:value={content.stampOffsetY} class="w-full" />
+							</div>
+							<div>
+								<label for="stScale" class="block text-[10px] text-slate-500">Ukuran ({Math.round(content.stampScale * 100)}%)</label>
+								<input id="stScale" type="range" min="0.6" max="2" step="0.05" bind:value={content.stampScale} class="w-full" />
+							</div>
+							<div>
+								<label for="stRot" class="block text-[10px] text-slate-500">Putar ({content.stampRotate ?? 0}°)</label>
+								<input id="stRot" type="range" min="-180" max="180" step="1" bind:value={content.stampRotate} class="w-full" />
+							</div>
 						</div>
 					</div>
 				{/if}
@@ -535,6 +580,13 @@
 					<textarea rows="2" bind:value={tembusanText} placeholder="Satu baris per tembusan" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"></textarea>
 				{/if}
 			</div>
+
+			<div>
+				<label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+					<input type="checkbox" bind:checked={content.showQrCode} />
+					Tampilkan QR Code Verifikasi Keaslian (Kanan Bawah)
+				</label>
+			</div>
 		</div>
 
 		{#if !isCancelled}
@@ -563,7 +615,7 @@
 	<div class="xl:col-span-7 sticky top-4">
 		<div class="mb-2 flex items-center justify-between">
 			<span class="text-xs font-medium text-slate-600">Pratinjau Kertas ({paperSize})</span>
-			<span class="text-xs text-slate-500">Margin: Atas 15mm, Bawah 20mm, Kiri 25mm, Kanan 20mm</span>
+			<span class="text-xs text-slate-500">Margin: Atas 10mm, Bawah 20mm, Kiri 25mm, Kanan 20mm</span>
 		</div>
 		<LetterPreview
 			{org}
@@ -574,6 +626,7 @@
 			{attachment}
 			{subject}
 			{paperSize}
+			{verificationUrl}
 			{content}
 		/>
 	</div>

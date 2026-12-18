@@ -6,7 +6,7 @@ import { db } from '#lib/server/db/index.js';
 import { users } from '#lib/server/db/schema.js';
 import { SESSION_COOKIE_NAME, verifySessionToken } from '#lib/server/auth.js';
 
-const PUBLIC_PATHS = ['/login', '/health'];
+const PUBLIC_PATHS = ['/login', '/health', '/verifikasi', '/logo-ikpm.png'];
 
 interface HandleEvent {
 	cookies: Cookies;

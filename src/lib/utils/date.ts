@@ -84,7 +84,7 @@ export function formatDualDate(dateStr: string, hijriOffset = 0): { hijri: strin
 	return {
 		hijri,
 		masehi,
-		combined: hijri ? `${hijri} / ${masehi}` : masehi
+		combined: hijri ? `${hijri}/${masehi}` : masehi
 	};
 }
 

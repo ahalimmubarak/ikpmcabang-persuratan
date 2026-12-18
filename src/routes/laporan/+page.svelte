@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageData } from './$types.js';
+	import { FileSpreadsheet, FileText, Filter } from '@lucide/svelte';
 
 	let { data }: { data: PageData } = $props();
 
@@ -17,16 +18,18 @@
 		<div class="flex gap-2">
 			<a
 				href="/api/reports/export-excel?{exportQuery}"
-				class="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-600"
+				class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-600"
 			>
-				Ekspor Excel (.xlsx)
+				<FileSpreadsheet class="w-3.5 h-3.5" />
+				<span>Ekspor Excel (.xlsx)</span>
 			</a>
 			<a
 				href="/api/reports/export-pdf?{exportQuery}"
 				target="_blank"
-				class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800"
+				class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800"
 			>
-				Ekspor PDF
+				<FileText class="w-3.5 h-3.5" />
+				<span>Ekspor PDF</span>
 			</a>
 		</div>
 	</div>
@@ -54,8 +57,9 @@
 				<option value="12">Desember</option>
 			</select>
 		</div>
-		<button type="submit" class="rounded-lg bg-blue-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-800 cursor-pointer">
-			Tampilkan Rekap
+		<button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-blue-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-800 cursor-pointer">
+			<Filter class="w-3.5 h-3.5" />
+			<span>Tampilkan Rekap</span>
 		</button>
 	</form>
 
@@ -63,7 +67,7 @@
 		<table class="w-full text-sm text-left border-collapse">
 			<thead>
 				<tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
-					<th class="px-4 py-3">Kategori / Jenis Surat</th>
+					<th class="px-4 py-3">Kategori/Jenis Surat</th>
 					<th class="px-4 py-3 text-right">Surat Masuk</th>
 					<th class="px-4 py-3 text-right">Surat Keluar (Aktif)</th>
 					<th class="px-4 py-3 text-right">Dibatalkan</th>

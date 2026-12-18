@@ -1,0 +1,1 @@
+ALTER TABLE `organization_settings` ADD `body_font_size_pt` varchar(8) DEFAULT '12' NOT NULL;

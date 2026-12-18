@@ -28,7 +28,8 @@ const orgSchema = z.object({
 	phone: z.string().trim().default(''),
 	kopVariant: z.enum(['color', 'bw']),
 	numberingMode: z.enum(['combined', 'per_type']),
-	hijriOffset: z.coerce.number().int().min(-1).max(1)
+	hijriOffset: z.coerce.number().int().min(-1).max(1),
+	bodyFontSizePt: z.enum(['11', '11.5', '12']).default('12')
 });
 
 const sectionSchema = z.object({
@@ -98,7 +99,8 @@ export const actions: Actions = {
 			phone: formData.get('phone'),
 			kopVariant: formData.get('kopVariant'),
 			numberingMode: formData.get('numberingMode'),
-			hijriOffset: formData.get('hijriOffset')
+			hijriOffset: formData.get('hijriOffset'),
+			bodyFontSizePt: formData.get('bodyFontSizePt') || '12'
 		});
 
 		if (!parsed.success) {

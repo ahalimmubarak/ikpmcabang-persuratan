@@ -27,24 +27,24 @@
 
 		<form method="POST" action="?/saveOrg" enctype="multipart/form-data" use:enhance class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
 			<div>
-				<label for="institutionName" class="block text-sm font-medium text-slate-700 mb-1">Nama Lembaga</label>
-				<input id="institutionName" name="institutionName" type="text" required value={data.org?.institutionName ?? ''} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+				<label for="institutionName" class="block text-sm font-medium text-slate-700 mb-1">Nama Lembaga <span class="text-xs font-normal text-slate-400">(gunakan &lt;br&gt; atau Enter untuk baris baru)</span></label>
+				<textarea id="institutionName" name="institutionName" rows="2" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{data.org?.institutionName ?? ''}</textarea>
 			</div>
 			<div>
-				<label for="subInstitutionName" class="block text-sm font-medium text-slate-700 mb-1">Sub-Lembaga (Cabang)</label>
-				<input id="subInstitutionName" name="subInstitutionName" type="text" value={data.org?.subInstitutionName ?? ''} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+				<label for="subInstitutionName" class="block text-sm font-medium text-slate-700 mb-1">Sub-Lembaga (Cabang) <span class="text-xs font-normal text-slate-400">(gunakan &lt;br&gt; atau Enter untuk baris baru)</span></label>
+				<textarea id="subInstitutionName" name="subInstitutionName" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{data.org?.subInstitutionName ?? ''}</textarea>
 			</div>
 			<div>
 				<label for="institutionCode" class="block text-sm font-medium text-slate-700 mb-1">Kode Lembaga (untuk Nomor Surat)</label>
 				<input id="institutionCode" name="institutionCode" type="text" required value={data.org?.institutionCode ?? ''} placeholder="Contoh: IKPM-Jambi" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
 			</div>
 			<div>
-				<label for="phone" class="block text-sm font-medium text-slate-700 mb-1">Kontak / Telepon</label>
+				<label for="phone" class="block text-sm font-medium text-slate-700 mb-1">Kontak/Telepon</label>
 				<input id="phone" name="phone" type="text" value={data.org?.phone ?? ''} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
 			</div>
 			<div class="md:col-span-2">
-				<label for="address" class="block text-sm font-medium text-slate-700 mb-1">Alamat Sekretariat</label>
-				<input id="address" name="address" type="text" required value={data.org?.address ?? ''} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+				<label for="address" class="block text-sm font-medium text-slate-700 mb-1">Alamat Sekretariat <span class="text-xs font-normal text-slate-400">(gunakan &lt;br&gt; atau Enter untuk baris baru)</span></label>
+				<textarea id="address" name="address" rows="2" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{data.org?.address ?? ''}</textarea>
 			</div>
 			<div>
 				<label for="email" class="block text-sm font-medium text-slate-700 mb-1">Email</label>
@@ -75,6 +75,14 @@
 					<option value="-1">-1 Hari</option>
 					<option value="0">0 Hari (Standar)</option>
 					<option value="1">+1 Hari</option>
+				</select>
+			</div>
+			<div>
+				<label for="bodyFontSizePt" class="block text-sm font-medium text-slate-700 mb-1">Ukuran Font Isi Surat</label>
+				<select id="bodyFontSizePt" name="bodyFontSizePt" value={data.org?.bodyFontSizePt ?? '12'} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+					<option value="11">11 pt</option>
+					<option value="11.5">11.5 pt</option>
+					<option value="12">12 pt (Default)</option>
 				</select>
 			</div>
 
@@ -161,7 +169,7 @@
 	<!-- 3. Jenis Surat -->
 	<section class="bg-white rounded-xl border border-slate-200 p-6">
 		<h2 class="text-lg font-semibold text-slate-900">Jenis Surat & Kode (Huruf Kecil)</h2>
-		<p class="text-xs text-slate-500 mt-0.5">Kode a–z digunakan dalam format nomor surat: [Urut]/[Lembaga]/[Bagian]-[Jenis]/[Bulan]/[Tahun].</p>
+		<p class="text-xs text-slate-500 mt-0.5">Kode a-z digunakan dalam format nomor surat: [Urut]/[Lembaga]/[Bagian]-[Jenis]/[Bulan]/[Tahun].</p>
 
 		{#if form?.section === 'types' && form?.error}
 			<div class="mt-3 rounded-lg bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-700">{form.error}</div>
@@ -271,7 +279,7 @@
 			</div>
 			<div>
 				<label for="new-signer-pos" class="block text-xs font-medium text-slate-600 mb-1">Jabatan</label>
-				<input id="new-signer-pos" name="positionLabel" type="text" required placeholder="mis. Ketua / Sekretaris" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+				<input id="new-signer-pos" name="positionLabel" type="text" required placeholder="mis. Ketua/Sekretaris" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
 			</div>
 			<div>
 				<button type="submit" class="w-full rounded-lg bg-blue-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-800 cursor-pointer">

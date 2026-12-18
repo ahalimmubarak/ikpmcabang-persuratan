@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageData } from './$types.js';
 	import { formatMasehiIndonesia } from '#lib/utils/date.js';
+	import { Plus, Filter } from '@lucide/svelte';
 
 	let { data }: { data: PageData } = $props();
 
@@ -26,9 +27,10 @@
 		</div>
 		<a
 			href="/surat-masuk/buat"
-			class="rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800"
+			class="inline-flex items-center gap-1.5 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800"
 		>
-			+ Catat Surat Masuk
+			<Plus class="w-4 h-4" />
+			<span>Catat Surat Masuk</span>
 		</a>
 	</div>
 
@@ -43,8 +45,9 @@
 				<option value="completed">Selesai</option>
 			</select>
 		</div>
-		<button type="submit" class="rounded-lg bg-slate-800 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-700 cursor-pointer">
-			Filter
+		<button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-700 cursor-pointer">
+			<Filter class="w-3.5 h-3.5" />
+			<span>Filter</span>
 		</button>
 	</form>
 
@@ -84,7 +87,7 @@
 							</td>
 							<td class="px-4 py-3 text-right">
 								<a href="/surat-masuk/{item.id}" class="text-blue-900 hover:underline font-medium text-xs">
-									Detail / Lapor
+									Detail/Lapor
 								</a>
 							</td>
 						</tr>

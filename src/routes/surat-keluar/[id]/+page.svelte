@@ -1,16 +1,47 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { toJpeg } from 'html-to-image';
 	import OutgoingLetterEditor from '#lib/components/OutgoingLetterEditor.svelte';
 	import type { OutgoingContent } from '#lib/components/LetterPreview.svelte';
 	import type { ActionData, PageData } from './$types.js';
+	import { ArrowLeft, FileText, Image, Ban } from '@lucide/svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
+	let exportingJpg = $state(false);
+
+	async function exportAsJpg() {
+		const el = document.getElementById('letter-paper-preview');
+		if (!el) return;
+		exportingJpg = true;
+		try {
+			const dataUrl = await toJpeg(el, {
+				quality: 0.95,
+				pixelRatio: 2,
+				backgroundColor: '#ffffff'
+			});
+			const link = document.createElement('a');
+			const safeName = (data.letter.letterNumber || `surat-${data.letter.id}`).replace(
+				/[^a-zA-Z0-9_-]/g,
+				'_'
+			);
+			link.download = `${safeName}.jpg`;
+			link.href = dataUrl;
+			link.click();
+		} catch (err) {
+			alert(`Gagal mengekspor JPG: ${err instanceof Error ? err.message : 'Error'}`);
+		} finally {
+			exportingJpg = false;
+		}
+	}
 </script>
 
 <div class="space-y-4">
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<div>
-			<a href="/surat-keluar" class="text-xs text-blue-900 hover:underline">&larr; Kembali ke Daftar Surat Keluar</a>
+			<a href="/surat-keluar" class="inline-flex items-center gap-1.5 text-xs text-blue-900 hover:underline">
+				<ArrowLeft class="w-3.5 h-3.5" />
+				<span>Kembali ke Daftar Surat Keluar</span>
+			</a>
 			<div class="flex items-center gap-3 mt-1">
 				<h1 class="text-2xl font-semibold text-slate-900">Detail Surat Keluar</h1>
 				<span class="rounded-full px-2.5 py-0.5 text-xs font-medium border {data.letter.status === 'final' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : data.letter.status === 'cancelled' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-amber-50 text-amber-700 border-amber-200'}">
@@ -23,16 +54,27 @@
 			<a
 				href="/api/letters/{data.letter.id}/export-pdf"
 				target="_blank"
-				class="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
+				class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
 			>
-				Ekspor PDF
+				<FileText class="w-3.5 h-3.5" />
+				<span>Ekspor PDF</span>
 			</a>
 			<a
 				href="/api/letters/{data.letter.id}/export-docx"
-				class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+				class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
 			>
-				Ekspor Word (.docx)
+				<FileText class="w-3.5 h-3.5" />
+				<span>Ekspor Word (.docx)</span>
 			</a>
+			<button
+				type="button"
+				onclick={exportAsJpg}
+				disabled={exportingJpg}
+				class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+			>
+				<Image class="w-3.5 h-3.5" />
+				<span>{exportingJpg ? 'Memproses JPG...' : 'Ekspor JPG (.jpg)'}</span>
+			</button>
 			{#if data.letter.status !== 'cancelled'}
 				<form
 					method="POST"
@@ -43,8 +85,9 @@
 						}
 					}}
 				>
-					<button type="submit" class="rounded-lg border border-red-300 bg-red-50 px-3.5 py-2 text-xs font-medium text-red-700 hover:bg-red-100 cursor-pointer">
-						Batalkan Nomor
+					<button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-red-50 px-3.5 py-2 text-xs font-medium text-red-700 hover:bg-red-100 cursor-pointer">
+						<Ban class="w-3.5 h-3.5" />
+						<span>Batalkan Nomor</span>
 					</button>
 				</form>
 			{/if}
@@ -74,6 +117,7 @@
 		signers={data.signers}
 		isEdit={true}
 		letterStatus={data.letter.status}
+		verificationUrl={data.verificationUrl}
 		initialData={{
 			id: data.letter.id,
 			letterTypeId: data.letter.letterTypeId ?? undefined,

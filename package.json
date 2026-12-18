@@ -24,6 +24,7 @@
 		"@types/archiver": "^8.0.0",
 		"@types/bcryptjs": "^2.4.6",
 		"@types/pdfmake": "^0.3.6",
+		"@types/qrcode": "^1.5.6",
 		"drizzle-kit": "^0.31.11",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
@@ -33,6 +34,8 @@
 		"vite": "^8.3.8"
 	},
 	"dependencies": {
+		"@fontsource/inter": "^5.3.2",
+		"@lucide/svelte": "^1.94.0",
 		"@sveltejs/adapter-node": "^6.0.7",
 		"adm-zip": "^0.6.1",
 		"archiver": "^8.0.0",
@@ -40,8 +43,10 @@
 		"docx": "^9.17.0",
 		"drizzle-orm": "^0.45.4",
 		"exceljs": "^4.4.0",
+		"html-to-image": "^1.11.13",
 		"mysql2": "^3.27.0",
 		"pdfmake": "^0.3.16",
+		"qrcode": "^1.5.4",
 		"zod": "^4.6.7"
 	}
 }

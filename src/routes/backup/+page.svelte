@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { ActionData, PageData } from './$types.js';
+	import { Download } from '@lucide/svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 </script>
@@ -44,9 +45,10 @@
 		</p>
 		<a
 			href="/api/backup/download"
-			class="inline-block rounded-lg bg-blue-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-800"
+			class="inline-flex items-center gap-2 rounded-lg bg-blue-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-800"
 		>
-			Unduh Backup ZIP Sekarang
+			<Download class="w-4 h-4" />
+			<span>Unduh Backup ZIP Sekarang</span>
 		</a>
 	</section>
 

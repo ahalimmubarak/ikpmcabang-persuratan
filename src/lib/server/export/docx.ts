@@ -1,7 +1,9 @@
+import QRCode from 'qrcode';
 import {
 	AlignmentType,
 	BorderStyle,
 	Document,
+	ExternalHyperlink,
 	ImageRun,
 	Packer,
 	Paragraph,
@@ -9,19 +11,28 @@ import {
 	TableCell,
 	TableRow,
 	TextRun,
+	VerticalAlign,
 	WidthType,
 	convertMillimetersToTwip
 } from 'docx';
 import { getFileRecordAndBuffer } from '../storage.js';
 import { formatDualDate, formatHariTanggalIndonesia } from '#lib/utils/date.js';
 import { parseInlineFormatting } from '#lib/utils/rich-text.js';
-import type { OutgoingContent, OrgInfo, SignerInfo } from '#lib/components/LetterPreview.svelte';
+import { LETTER_TYPOGRAPHY, ptToDocxHalfPoint, resolveBodyFontSizePt, splitKopLines } from '#lib/letter/typography.js';
+import type { ImageTransform, OutgoingContent, OrgInfo, SignerInfo } from '#lib/components/LetterPreview.svelte';
 
-async function loadImgBuffer(fileId: number | null | undefined) {
+interface LoadedImg {
+	buffer: Buffer;
+	type: 'png' | 'jpg';
+}
+
+async function loadImgBuffer(fileId: number | null | undefined): Promise<LoadedImg | null> {
 	if (!fileId) return null;
 	const res = await getFileRecordAndBuffer(fileId);
-	if (!res || !res.record.mimeType.startsWith('image/')) return null;
-	return res.buffer;
+	if (!res) return null;
+	if (res.record.mimeType === 'image/png') return { buffer: res.buffer, type: 'png' };
+	if (res.record.mimeType === 'image/jpeg') return { buffer: res.buffer, type: 'jpg' };
+	return null;
 }
 
 export async function generateOutgoingLetterDocx(params: {
@@ -33,8 +44,12 @@ export async function generateOutgoingLetterDocx(params: {
 	attachment: string;
 	subject: string;
 	paperSize: 'A4' | 'F4';
+	verificationUrl?: string;
 	content: OutgoingContent;
 }): Promise<Buffer> {
+	const bodyPt = resolveBodyFontSizePt(params.org?.bodyFontSizePt);
+	const bodySize = ptToDocxHalfPoint(bodyPt);
+	const tembusanSize = ptToDocxHalfPoint(LETTER_TYPOGRAPHY.tembusanPt);
 	const dualDate = formatDualDate(params.dateMasehi, params.hijriOffset);
 	const logoBuf = await loadImgBuffer(params.org?.logoFileId);
 
@@ -59,13 +74,13 @@ export async function generateOutgoingLetterDocx(params: {
 	const children: (Paragraph | Table)[] = [];
 
 	// Kop Surat
-	const contactParts = [
-		params.org?.phone ? `Telp: ${params.org.phone}` : '',
-		params.org?.email ? `Email: ${params.org.email}` : '',
-		params.org?.website || ''
-	]
-		.filter(Boolean)
-		.join(' | ');
+	const websiteRaw = params.org?.website?.trim() || '';
+	const websiteHref = websiteRaw
+		? websiteRaw.startsWith('http://') || websiteRaw.startsWith('https://')
+			? websiteRaw
+			: `https://${websiteRaw}`
+		: '';
+	const kopAddrSize = ptToDocxHalfPoint(LETTER_TYPOGRAPHY.kopAddressPt);
 
 	children.push(
 		new Table({
@@ -74,16 +89,17 @@ export async function generateOutgoingLetterDocx(params: {
 				new TableRow({
 					children: [
 						new TableCell({
-							width: { size: 15, type: WidthType.PERCENTAGE },
+							width: { size: 18, type: WidthType.PERCENTAGE },
+							verticalAlign: VerticalAlign.CENTER,
 							borders: noBorders,
 							children: logoBuf
 								? [
 										new Paragraph({
 											children: [
 												new ImageRun({
-													data: logoBuf,
-													transformation: { width: 76, height: 76 },
-													type: 'png'
+													data: logoBuf.buffer,
+													transformation: { width: 105, height: 105 },
+													type: logoBuf.type
 												})
 											]
 										})
@@ -91,60 +107,111 @@ export async function generateOutgoingLetterDocx(params: {
 								: [new Paragraph('')]
 						}),
 						new TableCell({
-							width: { size: 85, type: WidthType.PERCENTAGE },
+							width: { size: 82, type: WidthType.PERCENTAGE },
+							verticalAlign: VerticalAlign.CENTER,
 							borders: noBorders,
 							children: [
-								new Paragraph({
-									alignment: AlignmentType.CENTER,
-									children: [
-										new TextRun({
-											text: (params.org?.institutionName || 'NAMA LEMBAGA').toUpperCase(),
-											bold: true,
-											size: 26,
-											font: 'Times New Roman'
+								...splitKopLines(params.org?.institutionName || 'NAMA LEMBAGA').map(
+									(line) =>
+										new Paragraph({
+											alignment: AlignmentType.CENTER,
+											children: [
+												new TextRun({
+													text: line.toUpperCase(),
+													bold: true,
+													size: ptToDocxHalfPoint(LETTER_TYPOGRAPHY.kopInstitutionPt),
+													font: 'Times New Roman'
+												})
+											]
 										})
-									]
-								}),
+								),
 								...(params.org?.subInstitutionName
-									? [
-											new Paragraph({
-												alignment: AlignmentType.CENTER,
-												children: [
-													new TextRun({
-														text: params.org.subInstitutionName.toUpperCase(),
-														bold: true,
-														size: 24,
-														font: 'Times New Roman'
-													})
-												]
-											})
-										]
-									: []),
-								new Paragraph({
-									alignment: AlignmentType.CENTER,
-									children: [
-										new TextRun({
-											text: params.org?.address || '',
-											size: 19,
-											font: 'Times New Roman'
-										})
-									]
-								}),
-								...(contactParts
-									? [
-											new Paragraph({
-												alignment: AlignmentType.CENTER,
-												children: [
-													new TextRun({ text: contactParts, size: 18, font: 'Times New Roman' })
-												]
-											})
-										]
+									? splitKopLines(params.org.subInstitutionName).map(
+											(line) =>
+												new Paragraph({
+													alignment: AlignmentType.CENTER,
+													children: [
+														new TextRun({
+															text: line.toUpperCase(),
+															bold: true,
+															size: ptToDocxHalfPoint(LETTER_TYPOGRAPHY.kopSubInstitutionPt),
+															font: 'Times New Roman'
+														})
+													]
+												})
+										)
 									: [])
 							]
 						})
 					]
 				})
 			]
+		})
+	);
+
+	const addrLines = splitKopLines(params.org?.address || '');
+	const addrArr = addrLines.length > 0 ? addrLines : [''];
+
+	children.push(
+		...addrArr.map((line, idx) => {
+			const isLast = idx === addrArr.length - 1;
+			return new Paragraph({
+				alignment: AlignmentType.CENTER,
+				spacing: {
+					before: idx === 0 ? 90 : 0,
+					after: isLast ? 60 : 0
+				},
+				children: [
+					new TextRun({
+						text: line,
+						size: kopAddrSize,
+						color: '333333',
+						font: 'Times New Roman'
+					}),
+					...(isLast && params.org?.phone
+						? [
+								new TextRun({
+									text: ` | Telp: ${params.org.phone}`,
+									size: kopAddrSize,
+									color: '333333',
+									font: 'Times New Roman'
+								})
+							]
+						: []),
+					...(isLast && params.org?.email
+						? [
+								new TextRun({
+									text: ` | Email: ${params.org.email}`,
+									size: kopAddrSize,
+									color: '333333',
+									font: 'Times New Roman'
+								})
+							]
+						: []),
+					...(isLast && websiteRaw
+						? [
+								new TextRun({
+									text: ' | ',
+									size: kopAddrSize,
+									color: '333333',
+									font: 'Times New Roman'
+								}),
+								new ExternalHyperlink({
+									link: websiteHref,
+									children: [
+										new TextRun({
+											text: websiteRaw,
+											size: kopAddrSize,
+											color: '0000EE',
+											underline: {},
+											font: 'Times New Roman'
+										})
+									]
+								})
+							]
+						: [])
+				]
+			});
 		})
 	);
 
@@ -159,7 +226,27 @@ export async function generateOutgoingLetterDocx(params: {
 		})
 	);
 
-	// Meta & Tanggal Ganda
+	// Meta & Tanggal Ganda (kolom label+titik dua = 18mm agar sejajar dengan Tujuan & Isi Surat)
+	const metaRow = (label: string, value: string, boldValue = false) =>
+		new TableRow({
+			children: [
+				new TableCell({
+					width: { size: convertMillimetersToTwip(15), type: WidthType.DXA },
+					borders: noBorders,
+					children: [new Paragraph({ children: [new TextRun({ text: label, size: bodySize, font: 'Arial' })] })]
+				}),
+				new TableCell({
+					width: { size: convertMillimetersToTwip(3), type: WidthType.DXA },
+					borders: noBorders,
+					children: [new Paragraph({ children: [new TextRun({ text: ':', size: bodySize, font: 'Arial' })] })]
+				}),
+				new TableCell({
+					borders: noBorders,
+					children: [new Paragraph({ children: [new TextRun({ text: value, bold: boldValue, size: bodySize, font: 'Arial' })] })]
+				})
+			]
+		});
+
 	children.push(
 		new Table({
 			width: { size: 100, type: WidthType.PERCENTAGE },
@@ -170,33 +257,12 @@ export async function generateOutgoingLetterDocx(params: {
 							width: { size: 60, type: WidthType.PERCENTAGE },
 							borders: noBorders,
 							children: [
-								new Paragraph({
-									children: [
-										new TextRun({
-											text: `Nomor : ${params.letterNumber || '(Draf)'}`,
-											size: 22,
-											font: 'Times New Roman'
-										})
-									]
-								}),
-								new Paragraph({
-									children: [
-										new TextRun({
-											text: `Lamp.  : ${params.attachment || '-'}`,
-											size: 22,
-											font: 'Times New Roman'
-										})
-									]
-								}),
-								new Paragraph({
-									children: [
-										new TextRun({ text: 'Hal      : ', size: 22, font: 'Times New Roman' }),
-										new TextRun({
-											text: params.subject,
-											bold: true,
-											size: 22,
-											font: 'Times New Roman'
-										})
+								new Table({
+									width: { size: 100, type: WidthType.PERCENTAGE },
+									rows: [
+										metaRow('Nomor', params.letterNumber || '(Draf)'),
+										metaRow('Lamp.', params.attachment || '-'),
+										metaRow('Perihal', params.subject, true)
 									]
 								})
 							]
@@ -208,19 +274,19 @@ export async function generateOutgoingLetterDocx(params: {
 								new Paragraph({
 									alignment: AlignmentType.RIGHT,
 									children: [
-										new TextRun({ text: 'Jambi, ', size: 22, font: 'Times New Roman' }),
+										new TextRun({ text: 'Jambi, ', size: bodySize, font: 'Arial' }),
 										new TextRun({
 											text: dualDate.hijri,
 											underline: {},
-											size: 22,
-											font: 'Times New Roman'
+											size: bodySize,
+											font: 'Arial'
 										})
 									]
 								}),
 								new Paragraph({
 									alignment: AlignmentType.RIGHT,
 									children: [
-										new TextRun({ text: dualDate.masehi, size: 22, font: 'Times New Roman' })
+										new TextRun({ text: dualDate.masehi, size: bodySize, font: 'Arial' })
 									]
 								})
 							]
@@ -238,7 +304,7 @@ export async function generateOutgoingLetterDocx(params: {
 		new Paragraph({
 			spacing: { before: 240 },
 			indent: { left: bodyLeftTwip },
-			children: [new TextRun({ text: 'Kepada Yth.', size: 23, font: 'Times New Roman' })]
+			children: [new TextRun({ text: 'Kepada Yth.', size: bodySize, font: 'Arial' })]
 		}),
 		new Paragraph({
 			indent: { left: bodyLeftTwip },
@@ -246,8 +312,8 @@ export async function generateOutgoingLetterDocx(params: {
 				new TextRun({
 					text: params.content.recipientName || '................................',
 					bold: true,
-					size: 23,
-					font: 'Times New Roman'
+					size: bodySize,
+					font: 'Arial'
 				})
 			]
 		}),
@@ -258,8 +324,8 @@ export async function generateOutgoingLetterDocx(params: {
 						children: [
 							new TextRun({
 								text: 'di',
-								size: 23,
-								font: 'Times New Roman'
+								size: bodySize,
+								font: 'Arial'
 							})
 						]
 					}),
@@ -269,8 +335,8 @@ export async function generateOutgoingLetterDocx(params: {
 						children: [
 							new TextRun({
 								text: params.content.recipientPlace,
-								size: 23,
-								font: 'Times New Roman'
+								size: bodySize,
+								font: 'Arial'
 							})
 						]
 					})
@@ -287,8 +353,8 @@ export async function generateOutgoingLetterDocx(params: {
 				new TextRun({
 					text: params.content.openingGreeting || "Assalamu'alaikum Warahmatullahi Wabarakatuh",
 					italics: true,
-					size: 23,
-					font: 'Times New Roman'
+					size: bodySize,
+					font: 'Arial'
 				})
 			]
 		})
@@ -307,8 +373,8 @@ export async function generateOutgoingLetterDocx(params: {
 					text: s.text,
 					bold: s.bold,
 					italics: s.italic,
-					size: 23,
-					font: 'Times New Roman'
+					size: bodySize,
+					font: 'Arial'
 				})
 		);
 		children.push(
@@ -327,7 +393,7 @@ export async function generateOutgoingLetterDocx(params: {
 	if (params.content.hasEventDetails) {
 		const eventRows: Array<[string, string]> = [
 			[
-				'Hari / Tanggal',
+				'Hari/Tanggal',
 				params.content.eventDate ? formatHariTanggalIndonesia(params.content.eventDate) : '-'
 			],
 			['Waktu', params.content.eventTime || '-'],
@@ -337,6 +403,10 @@ export async function generateOutgoingLetterDocx(params: {
 		children.push(
 			new Table({
 				width: { size: 90, type: WidthType.PERCENTAGE },
+				indent: {
+					size: bodyLeftTwip + (params.content.useFirstLineIndent ? convertMillimetersToTwip(12.5) : 0),
+					type: WidthType.DXA
+				},
 				rows: eventRows.map(
 					([k, v]) =>
 						new TableRow({
@@ -346,7 +416,7 @@ export async function generateOutgoingLetterDocx(params: {
 									borders: noBorders,
 									children: [
 										new Paragraph({
-											children: [new TextRun({ text: k, size: 23, font: 'Times New Roman' })]
+											children: [new TextRun({ text: k, size: bodySize, font: 'Arial' })]
 										})
 									]
 								}),
@@ -355,7 +425,7 @@ export async function generateOutgoingLetterDocx(params: {
 									borders: noBorders,
 									children: [
 										new Paragraph({
-											children: [new TextRun({ text: ':', size: 23, font: 'Times New Roman' })]
+											children: [new TextRun({ text: ':', size: bodySize, font: 'Arial' })]
 										})
 									]
 								}),
@@ -364,7 +434,7 @@ export async function generateOutgoingLetterDocx(params: {
 									borders: noBorders,
 									children: [
 										new Paragraph({
-											children: [new TextRun({ text: v, size: 23, font: 'Times New Roman' })]
+											children: [new TextRun({ text: v, size: bodySize, font: 'Arial' })]
 										})
 									]
 								})
@@ -388,8 +458,8 @@ export async function generateOutgoingLetterDocx(params: {
 					new TextRun({
 						text: closingGreetingText,
 						italics: true,
-						size: 23,
-						font: 'Times New Roman'
+						size: bodySize,
+						font: 'Arial'
 					})
 				]
 			})
@@ -397,13 +467,19 @@ export async function generateOutgoingLetterDocx(params: {
 	}
 
 	// Blok Pengesahan
-	const makeSignerCell = (label: string, signer: SignerInfo | null, sigBuf: Buffer | null) =>
-		new TableCell({
+	const makeSignerCell = (
+		label: string,
+		signer: SignerInfo | null,
+		sigBuf: LoadedImg | null,
+		sigTransform?: ImageTransform
+	) => {
+		const sc = sigTransform?.scale || 1;
+		return new TableCell({
 			borders: noBorders,
 			children: [
 				new Paragraph({
 					alignment: AlignmentType.CENTER,
-					children: [new TextRun({ text: label, size: 22, font: 'Times New Roman' })]
+					children: [new TextRun({ text: label, size: bodySize, font: 'Arial' })]
 				}),
 				sigBuf
 					? new Paragraph({
@@ -411,9 +487,12 @@ export async function generateOutgoingLetterDocx(params: {
 							spacing: { before: 80, after: 80 },
 							children: [
 								new ImageRun({
-									data: sigBuf,
-									transformation: { width: 90, height: 45 },
-									type: 'png'
+									data: sigBuf.buffer,
+									transformation: {
+										width: Math.round(90 * sc),
+										height: Math.round(45 * sc)
+									},
+									type: sigBuf.type
 								})
 							]
 						})
@@ -425,21 +504,19 @@ export async function generateOutgoingLetterDocx(params: {
 							text: formatName(signer),
 							bold: true,
 							underline: {},
-							size: 22,
-							font: 'Times New Roman'
+							size: bodySize,
+							font: 'Arial'
 						})
 					]
 				})
 			]
 		});
+	};
 
 	const signerCells = [
-		makeSignerCell(s1?.positionLabel || 'Ketua', s1, s1Sig),
-		makeSignerCell(s2?.positionLabel || 'Sekretaris', s2, s2Sig)
+		makeSignerCell(s1?.positionLabel || 'Ketua', s1, s1Sig, params.content.sig1Transform),
+		makeSignerCell(s2?.positionLabel || 'Sekretaris', s2, s2Sig, params.content.sig2Transform)
 	];
-	if (params.content.signatureColumns === 3) {
-		signerCells.push(makeSignerCell(params.content.signer3Label || 'Mengetahui,', s3, s3Sig));
-	}
 
 	children.push(
 		new Table({
@@ -447,6 +524,28 @@ export async function generateOutgoingLetterDocx(params: {
 			rows: [new TableRow({ children: signerCells })]
 		})
 	);
+
+	if (params.content.signatureColumns === 3) {
+		children.push(
+			new Table({
+				width: { size: 100, type: WidthType.PERCENTAGE },
+				rows: [
+					new TableRow({
+						children: [
+							new TableCell({ width: { size: 25, type: WidthType.PERCENTAGE }, borders: noBorders, children: [new Paragraph('')] }),
+							makeSignerCell(
+								params.content.signer3Label || 'Mengetahui,',
+								s3,
+								s3Sig,
+								params.content.sig3Transform
+							),
+							new TableCell({ width: { size: 25, type: WidthType.PERCENTAGE }, borders: noBorders, children: [new Paragraph('')] })
+						]
+					})
+				]
+			})
+		);
+	}
 
 	// Catatan
 	if (params.content.showCatatan && params.content.catatanText?.trim()) {
@@ -458,8 +557,8 @@ export async function generateOutgoingLetterDocx(params: {
 						text: 'Catatan:',
 						bold: true,
 						underline: {},
-						size: 20,
-						font: 'Times New Roman'
+						size: tembusanSize,
+						font: 'Arial'
 					})
 				]
 			}),
@@ -472,8 +571,8 @@ export async function generateOutgoingLetterDocx(params: {
 									text: s.text,
 									bold: s.bold,
 									italics: s.italic,
-									size: 20,
-									font: 'Times New Roman'
+									size: tembusanSize,
+									font: 'Arial'
 								})
 						)
 					})
@@ -492,8 +591,8 @@ export async function generateOutgoingLetterDocx(params: {
 						text: 'Tembusan:',
 						bold: true,
 						underline: {},
-						size: 20,
-						font: 'Times New Roman'
+						size: tembusanSize,
+						font: 'Arial'
 					})
 				]
 			})
@@ -502,11 +601,62 @@ export async function generateOutgoingLetterDocx(params: {
 			children.push(
 				new Paragraph({
 					children: [
-						new TextRun({ text: `${idx + 1}. ${item}`, size: 20, font: 'Times New Roman' })
+						new TextRun({ text: `${idx + 1}. ${item}`, size: tembusanSize, font: 'Arial' })
 					]
 				})
 			);
 		});
+	}
+
+	// QR Code Verifikasi Keaslian (Kanan Bawah)
+	if (params.verificationUrl && params.content.showQrCode !== false) {
+		const qrBuffer = await QRCode.toBuffer(params.verificationUrl, { width: 140, margin: 1 });
+		children.push(
+			new Table({
+				width: { size: 100, type: WidthType.PERCENTAGE },
+				rows: [
+					new TableRow({
+						children: [
+							new TableCell({
+								width: { size: 82, type: WidthType.PERCENTAGE },
+								verticalAlign: VerticalAlign.CENTER,
+								borders: noBorders,
+								children: [
+									new Paragraph({
+										alignment: AlignmentType.RIGHT,
+										children: [
+											new TextRun({
+												text: 'Keaslian surat dapat diverifikasi melalui QR Code ini.',
+												size: 16,
+												color: '333333',
+												font: 'Arial'
+											})
+										]
+									})
+								]
+							}),
+							new TableCell({
+								width: { size: 18, type: WidthType.PERCENTAGE },
+								verticalAlign: VerticalAlign.CENTER,
+								borders: noBorders,
+								children: [
+									new Paragraph({
+										alignment: AlignmentType.RIGHT,
+										children: [
+											new ImageRun({
+												data: qrBuffer,
+												transformation: { width: 52, height: 52 },
+												type: 'png'
+											})
+										]
+									})
+								]
+							})
+						]
+					})
+				]
+			})
+		);
 	}
 
 	const doc = new Document({
@@ -519,7 +669,7 @@ export async function generateOutgoingLetterDocx(params: {
 							height: convertMillimetersToTwip(params.paperSize === 'F4' ? 330 : 297)
 						},
 						margin: {
-							top: convertMillimetersToTwip(15),
+							top: convertMillimetersToTwip(10),
 							bottom: convertMillimetersToTwip(20),
 							left: convertMillimetersToTwip(25),
 							right: convertMillimetersToTwip(20)

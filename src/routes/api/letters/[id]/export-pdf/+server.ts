@@ -7,7 +7,7 @@ import { logActivity } from '#lib/server/audit.js';
 import type { OutgoingContent } from '#lib/components/LetterPreview.svelte';
 import type { RequestHandler } from './$types.js';
 
-export const GET: RequestHandler = async ({ params, locals }) => {
+export const GET: RequestHandler = async ({ params, locals, url }) => {
 	if (!locals.user) throw error(401, 'Tidak terautentikasi.');
 
 	const id = Number(params.id);
@@ -19,6 +19,11 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	const [org] = await db.select().from(organizationSettings).limit(1);
 	const signerList = await db.select().from(signers);
 
+	const baseOrigin = (process.env.ORIGIN || url.origin).replace(/\/$/, '');
+	const verificationUrl = letter.verificationToken
+		? `${baseOrigin}/verifikasi/${letter.verificationToken}`
+		: '';
+
 	const pdfBuffer = await generateOutgoingLetterPdf({
 		org: org ?? null,
 		signers: signerList,
@@ -28,6 +33,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 		attachment: letter.attachment,
 		subject: letter.subject,
 		paperSize: letter.paperSize === 'F4' ? 'F4' : 'A4',
+		verificationUrl,
 		content: (letter.contentJson as OutgoingContent) ?? ({} as OutgoingContent)
 	});
 

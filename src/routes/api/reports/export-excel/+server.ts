@@ -22,7 +22,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	};
 	sheet.addRow([]);
 	const header = sheet.addRow([
-		'Kategori / Jenis Surat',
+		'Kategori/Jenis Surat',
 		'Surat Masuk',
 		'Surat Keluar (Aktif)',
 		'Dibatalkan',

@@ -37,6 +37,7 @@ export const organizationSettings = mysqlTable('organization_settings', {
 	kopVariant: varchar('kop_variant', { length: 10 }).notNull().default('color'), // 'color' | 'bw'
 	numberingMode: varchar('numbering_mode', { length: 20 }).notNull().default('combined'), // 'combined' | 'per_type'
 	hijriOffset: int('hijri_offset').notNull().default(0), // -1 | 0 | 1
+	bodyFontSizePt: varchar('body_font_size_pt', { length: 8 }).notNull().default('12'), // '11' | '11.5' | '12'
 	lastBackupAt: datetime('last_backup_at'),
 	updatedAt: datetime('updated_at').notNull().$defaultFn(() => new Date())
 });
@@ -108,6 +109,7 @@ export const letters = mysqlTable(
 		status: varchar('status', { length: 32 }).notNull().default('draft'),
 		tags: varchar('tags', { length: 255 }).notNull().default(''),
 		isManualNumber: boolean('is_manual_number').notNull().default(false),
+		verificationToken: varchar('verification_token', { length: 64 }).unique(),
 		createdAt: datetime('created_at').notNull().$defaultFn(() => new Date()),
 		updatedAt: datetime('updated_at').notNull().$defaultFn(() => new Date())
 	},

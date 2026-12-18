@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { formatMasehiIndonesia } from '#lib/utils/date.js';
 	import type { ActionData, PageData } from './$types.js';
+	import { ArrowLeft } from '@lucide/svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -13,7 +14,10 @@
 
 <div class="space-y-6 max-w-4xl">
 	<div>
-		<a href="/surat-masuk" class="text-xs text-blue-900 hover:underline">&larr; Kembali ke Surat Masuk</a>
+		<a href="/surat-masuk" class="inline-flex items-center gap-1.5 text-xs text-blue-900 hover:underline">
+			<ArrowLeft class="w-3.5 h-3.5" />
+			<span>Kembali ke Surat Masuk</span>
+		</a>
 		<div class="flex flex-wrap items-center gap-3 mt-1">
 			<h1 class="text-2xl font-semibold text-slate-900">Detail Surat Masuk</h1>
 			<span class="rounded-md bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-xs font-mono font-semibold text-blue-900">
@@ -81,7 +85,7 @@
 					<input id="rep-date" name="reportedAt" type="date" value={reportedDateInput} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
 				</div>
 				<div>
-					<label for="ch-notes" class="block text-xs font-medium text-slate-700 mb-1">Catatan / Arahan Ketua</label>
+					<label for="ch-notes" class="block text-xs font-medium text-slate-700 mb-1">Catatan/Arahan Ketua</label>
 					<textarea id="ch-notes" name="chairmanNotes" rows="4" placeholder="Catat disposisi atau arahan dari Ketua Pimpinan Cabang..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{data.tracking?.chairmanNotes ?? ''}</textarea>
 				</div>
 				<button type="submit" class="w-full rounded-lg bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 cursor-pointer">

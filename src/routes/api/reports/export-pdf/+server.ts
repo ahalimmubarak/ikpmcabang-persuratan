@@ -6,7 +6,7 @@ import { logActivity } from '#lib/server/audit.js';
 import type { RequestHandler } from './$types.js';
 
 const require = createRequire(import.meta.url);
-const PdfPrinter = require('pdfmake/js/Printer.js').default;
+const pdfmake = require('pdfmake');
 
 export const GET: RequestHandler = async ({ url, locals }) => {
 	if (!locals.user) throw error(401, 'Tidak terautentikasi.');
@@ -17,7 +17,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 
 	const report = await buildLetterReport({ year, month });
 	const fontsDir = path.resolve(process.cwd(), 'fonts', 'Tinos');
-	const printer = new PdfPrinter({
+	pdfmake.setFonts({
 		Tinos: {
 			normal: path.join(fontsDir, 'Tinos-Regular.ttf'),
 			bold: path.join(fontsDir, 'Tinos-Bold.ttf'),
@@ -25,10 +25,12 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 			bolditalics: path.join(fontsDir, 'Tinos-BoldItalic.ttf')
 		}
 	});
+	pdfmake.setLocalAccessPolicy(() => true);
+	pdfmake.setUrlAccessPolicy(() => false);
 
 	const tableBody = [
 		[
-			{ text: 'Kategori / Jenis Surat', bold: true },
+			{ text: 'Kategori/Jenis Surat', bold: true },
 			{ text: 'Masuk', bold: true, alignment: 'right' },
 			{ text: 'Keluar', bold: true, alignment: 'right' },
 			{ text: 'Batal', bold: true, alignment: 'right' },
@@ -56,7 +58,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 		defaultStyle: { font: 'Tinos', fontSize: 11, color: '#000000' },
 		content: [
 			{
-				text: `LAPORAN REKAP PERSURATAN (${month ? `Bulan ${month} / ` : ''}Tahun ${year})`,
+				text: `LAPORAN REKAP PERSURATAN (${month ? `Bulan ${month}/` : ''}Tahun ${year})`,
 				bold: true,
 				fontSize: 14,
 				margin: [0, 0, 0, 14]
@@ -71,14 +73,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 		]
 	};
 
-	const pdfDoc = await printer.createPdfKitDocument(docDef);
-	const buf = await new Promise<Buffer>((resolve, reject) => {
-		const chunks: Buffer[] = [];
-		pdfDoc.on('data', (c: Buffer) => chunks.push(c));
-		pdfDoc.on('end', () => resolve(Buffer.concat(chunks)));
-		pdfDoc.on('error', reject);
-		pdfDoc.end();
-	});
+	const buf = Buffer.from(await pdfmake.createPdf(docDef).getBuffer());
 
 	await logActivity({
 		userId: locals.user.id,

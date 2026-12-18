@@ -8,7 +8,7 @@
 <div class="space-y-6 max-w-5xl">
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<div>
-			<h1 class="text-2xl font-semibold text-slate-900">Impor Data Lama (Excel / CSV)</h1>
+			<h1 class="text-2xl font-semibold text-slate-900">Impor Data Lama (Excel/CSV)</h1>
 			<p class="text-sm text-slate-500 mt-1">Impor buku agenda lama ke dalam arsip digital dengan pratinjau sebelum disimpan.</p>
 		</div>
 		<a

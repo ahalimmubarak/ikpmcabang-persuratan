@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageData } from './$types.js';
 	import { formatMasehiIndonesia } from '#lib/utils/date.js';
+	import { Inbox, Send, AlertCircle, CalendarClock, ArrowRight } from '@lucide/svelte';
 
 	let { data }: { data: PageData } = $props();
 </script>
@@ -27,26 +28,39 @@
 
 	<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 		<div class="bg-white rounded-xl border border-slate-200 p-5">
-			<p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Surat Masuk Bulan Ini</p>
+			<div class="flex items-center justify-between gap-2">
+				<p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Surat Masuk Bulan Ini</p>
+				<Inbox class="w-4 h-4 text-slate-400 shrink-0" />
+			</div>
 			<p class="text-3xl font-bold text-slate-900 mt-2">{data.stats.incomingMonth}</p>
 		</div>
 		<div class="bg-white rounded-xl border border-slate-200 p-5">
-			<p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Surat Keluar Bulan Ini</p>
+			<div class="flex items-center justify-between gap-2">
+				<p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Surat Keluar Bulan Ini</p>
+				<Send class="w-4 h-4 text-blue-800 shrink-0" />
+			</div>
 			<p class="text-3xl font-bold text-blue-900 mt-2">{data.stats.outgoingMonth}</p>
 		</div>
 		<div class="bg-white rounded-xl border border-slate-200 p-5">
-			<p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Belum Dilaporkan ke Ketua</p>
+			<div class="flex items-center justify-between gap-2">
+				<p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Belum Dilaporkan ke Ketua</p>
+				<AlertCircle class="w-4 h-4 {data.stats.unreportedCount > 0 ? 'text-amber-600' : 'text-emerald-600'} shrink-0" />
+			</div>
 			<p class="text-3xl font-bold {data.stats.unreportedCount > 0 ? 'text-amber-700' : 'text-emerald-700'} mt-2">
 				{data.stats.unreportedCount}
 			</p>
 			{#if data.stats.unreportedCount > 0}
-				<a href="/surat-masuk?status=received" class="text-xs text-blue-900 hover:underline mt-1 inline-block">
-					Lihat surat &rarr;
+				<a href="/surat-masuk?status=received" class="text-xs text-blue-900 hover:underline mt-1 inline-flex items-center gap-1">
+					<span>Lihat surat</span>
+					<ArrowRight class="w-3.5 h-3.5" />
 				</a>
 			{/if}
 		</div>
 		<div class="bg-white rounded-xl border border-slate-200 p-5">
-			<p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Agenda Terdekat</p>
+			<div class="flex items-center justify-between gap-2">
+				<p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Agenda Terdekat</p>
+				<CalendarClock class="w-4 h-4 text-slate-400 shrink-0" />
+			</div>
 			{#if data.upcomingEvents.length > 0}
 				<p class="text-sm font-semibold text-slate-900 mt-2 truncate">{data.upcomingEvents[0].title}</p>
 				<p class="text-xs text-slate-500 mt-0.5">{formatMasehiIndonesia(data.upcomingEvents[0].eventDate)}</p>

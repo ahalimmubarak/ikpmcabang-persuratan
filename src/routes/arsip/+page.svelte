@@ -15,7 +15,7 @@
 
 	<form method="GET" class="bg-white rounded-xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
 		<div class="lg:col-span-2">
-			<label for="ar-q" class="block text-xs font-medium text-slate-600 mb-1">Kata Kunci (Nomor / Perihal / Pihak / Tag)</label>
+			<label for="ar-q" class="block text-xs font-medium text-slate-600 mb-1">Kata Kunci (Nomor/Perihal/Pihak/Tag)</label>
 			<input id="ar-q" name="q" type="text" value={data.filters.q} placeholder="Cari surat..." class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
 		</div>
 		<div>
@@ -58,7 +58,7 @@
 					<th class="px-4 py-3">Nomor Surat</th>
 					<th class="px-4 py-3">Tanggal</th>
 					<th class="px-4 py-3">Perihal & Tag</th>
-					<th class="px-4 py-3">Pengirim / Tujuan</th>
+					<th class="px-4 py-3">Pengirim/Tujuan</th>
 					<th class="px-4 py-3">Berkas Scan</th>
 					<th class="px-4 py-3 text-right">Detail</th>
 				</tr>

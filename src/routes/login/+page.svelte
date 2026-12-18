@@ -9,9 +9,7 @@
 <div class="min-h-screen flex items-center justify-center bg-slate-100 px-4">
 	<div class="w-full max-w-md bg-white rounded-xl shadow-sm border border-slate-200 p-8">
 		<div class="mb-6 text-center">
-			<div class="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-blue-900 text-white font-bold text-lg mb-3">
-				SP
-			</div>
+			<img src="/logo-ikpm.png" alt="Logo IKPM" class="mx-auto h-16 w-auto object-contain mb-3" />
 			<h1 class="text-xl font-semibold text-slate-900">Sistem Persuratan Organisasi</h1>
 			<p class="text-sm text-slate-500 mt-1">Masuk untuk mengelola surat masuk, surat keluar, dan arsip.</p>
 		</div>

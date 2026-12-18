@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { fail, redirect } from '@sveltejs/kit';
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -146,7 +147,9 @@ export const actions: Actions = {
 						paperSize: parsed.data.paperSize,
 						status: parsed.data.intent,
 						tags: parsed.data.tags,
-						isManualNumber: parsed.data.isManualNumber
+						isManualNumber: parsed.data.isManualNumber,
+						verificationToken:
+							parsed.data.intent === 'final' ? crypto.randomBytes(16).toString('hex') : null
 					})
 					.$returningId();
 

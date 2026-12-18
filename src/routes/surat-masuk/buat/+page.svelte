@@ -2,13 +2,17 @@
 	import { enhance } from '$app/forms';
 	import { todayIsoJakarta } from '#lib/utils/date.js';
 	import type { ActionData } from './$types.js';
+	import { ArrowLeft } from '@lucide/svelte';
 
 	let { form }: { form: ActionData } = $props();
 </script>
 
 <div class="max-w-3xl space-y-6">
 	<div>
-		<a href="/surat-masuk" class="text-xs text-blue-900 hover:underline">&larr; Kembali ke Surat Masuk</a>
+		<a href="/surat-masuk" class="inline-flex items-center gap-1.5 text-xs text-blue-900 hover:underline">
+			<ArrowLeft class="w-3.5 h-3.5" />
+			<span>Kembali ke Surat Masuk</span>
+		</a>
 		<h1 class="text-2xl font-semibold text-slate-900 mt-1">Catat Surat Masuk</h1>
 		<p class="text-sm text-slate-500 mt-0.5">Nomor agenda akan dibuat otomatis oleh sistem.</p>
 	</div>
@@ -31,7 +35,7 @@
 
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 			<div>
-				<label for="sender" class="block text-sm font-medium text-slate-700 mb-1">Pengirim / Instansi</label>
+				<label for="sender" class="block text-sm font-medium text-slate-700 mb-1">Pengirim/Instansi</label>
 				<input id="sender" name="sender" type="text" required placeholder="Nama pengirim atau lembaga" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
 			</div>
 			<div>
@@ -52,7 +56,7 @@
 
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 			<div>
-				<label for="scanFile" class="block text-sm font-medium text-slate-700 mb-1">Upload Scan Surat (PDF / Gambar)</label>
+				<label for="scanFile" class="block text-sm font-medium text-slate-700 mb-1">Upload Scan Surat (PDF/Gambar)</label>
 				<input id="scanFile" name="scanFile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 py-2 file:text-xs file:font-medium" />
 			</div>
 			<div>

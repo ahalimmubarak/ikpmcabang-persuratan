@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -33,13 +34,27 @@ const updateSchema = z.object({
 	contentJson: z.string()
 });
 
-export const load: PageServerLoad = async ({ params, locals }) => {
+export const load: PageServerLoad = async ({ params, locals, url }) => {
 	if (!locals.user) throw redirect(303, '/login');
 	const id = Number(params.id);
 	if (!Number.isInteger(id) || id <= 0) throw error(404, 'Surat tidak ditemukan.');
 
 	const [letter] = await db.select().from(letters).where(eq(letters.id, id)).limit(1);
 	if (!letter || letter.direction !== 'outgoing') throw error(404, 'Surat keluar tidak ditemukan.');
+
+	// Pastikan surat final lama yang belum punya token verifikasi langsung dibuatkan token
+	let verificationToken = letter.verificationToken;
+	if (!verificationToken && letter.status === 'final') {
+		verificationToken = crypto.randomBytes(16).toString('hex');
+		await db
+			.update(letters)
+			.set({ verificationToken })
+			.where(eq(letters.id, id));
+		letter.verificationToken = verificationToken;
+	}
+
+	const baseOrigin = (process.env.ORIGIN || url.origin).replace(/\/$/, '');
+	const verificationUrl = verificationToken ? `${baseOrigin}/verifikasi/${verificationToken}` : '';
 
 	const [org] = await db.select().from(organizationSettings).limit(1);
 	const activeTypes = await db
@@ -72,6 +87,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	return {
 		letter,
+		verificationUrl,
 		files,
 		qaWarnings,
 		org: org ?? null,
@@ -118,6 +134,9 @@ export const actions: Actions = {
 
 		let finalNumber = existing.letterNumber;
 		let seqNum = existing.sequenceNumber;
+		const verificationToken =
+			existing.verificationToken ||
+			(parsed.data.intent === 'final' ? crypto.randomBytes(16).toString('hex') : null);
 
 		try {
 			if (!(parsed.data.isManualNumber && parsed.data.manualLetterNumber) && parsed.data.intent === 'final' && !finalNumber) {
@@ -161,6 +180,7 @@ export const actions: Actions = {
 						status: parsed.data.intent,
 						tags: parsed.data.tags,
 						isManualNumber: parsed.data.isManualNumber,
+						verificationToken,
 						updatedAt: new Date()
 					})
 					.where(eq(letters.id, id));
@@ -214,7 +234,7 @@ export const actions: Actions = {
 			action: 'CANCEL_LETTER_NUMBER',
 			entityType: 'letters',
 			entityId: id,
-			summary: `Membatalkan surat keluar "${existing.subject}" (No: ${existing.letterNumber || '-'}) — nomor tetap tercatat`,
+			summary: `Membatalkan surat keluar "${existing.subject}" (No: ${existing.letterNumber || '-'}) - nomor tetap tercatat`,
 			ipAddress: locals.clientIp
 		});
 
