@@ -1,0 +1,58 @@
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secret_change_me
+      MYSQL_DATABASE: ikpm_surat
+      MYSQL_USER: ikpm_user
+      MYSQL_PASSWORD: ikpm_password
+      TZ: Asia/Jakarta
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "ikpm_user", "-pikpm_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: mysql://ikpm_user:ikpm_password@mysql:3306/ikpm_surat
+      ORIGIN: http://localhost:3000
+      UPLOAD_DIR: /app/data/uploads
+      SESSION_SECRET: dev_local_session_secret_min_32_characters_long
+      TZ: Asia/Jakarta
+      PORT: "3000"
+      HOST: 0.0.0.0
+      BODY_SIZE_LIMIT: 20M
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: "1"
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: x-forwarded-host
+      ADMIN_USERNAME: sekretaris
+      ADMIN_PASSWORD: sekretaris_awal_123
+    volumes:
+      - uploads_data:/app/data/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mysql_data:
+  uploads_data:
