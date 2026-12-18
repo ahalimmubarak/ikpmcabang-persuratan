@@ -10,7 +10,7 @@ export async function runMigrations() {
 }
 
 // Bisa dijalankan langsung lewat CLI (`tsx src/lib/server/db/migrate.ts`)
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('migrate.ts') || process.argv[1]?.endsWith('migrate.js')) {
+if (process.argv[1]?.endsWith('migrate.ts') || process.argv[1]?.endsWith('migrate.js')) {
 	runMigrations()
 		.then(async () => {
 			await pool.end();

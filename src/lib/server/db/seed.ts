@@ -82,7 +82,7 @@ export async function runSeed() {
 	console.log('[Seed] Selesai.');
 }
 
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('seed.ts') || process.argv[1]?.endsWith('seed.js')) {
+if (process.argv[1]?.endsWith('seed.ts') || process.argv[1]?.endsWith('seed.js')) {
 	runSeed()
 		.then(async () => {
 			await pool.end();
