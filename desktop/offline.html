@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="id">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Tidak Dapat Terhubung ke Server</title>
+	<style>
+		body {
+			margin: 0;
+			font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+			background: #f8fafc;
+			color: #0f172a;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			min-height: 100vh;
+		}
+		.card {
+			background: #ffffff;
+			border: 1px solid #e2e8f0;
+			border-radius: 14px;
+			padding: 32px;
+			max-width: 480px;
+			width: 90%;
+			box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+			text-align: center;
+		}
+		img {
+			height: 56px;
+			margin-bottom: 16px;
+		}
+		h1 {
+			font-size: 18px;
+			margin: 0 0 8px;
+		}
+		p {
+			font-size: 14px;
+			color: #475569;
+			margin: 0 0 16px;
+			line-height: 1.5;
+		}
+		.url-box {
+			background: #f1f5f9;
+			border-radius: 8px;
+			padding: 10px 12px;
+			font-family: Consolas, monospace;
+			font-size: 12px;
+			color: #1e293b;
+			word-break: break-all;
+			margin-bottom: 12px;
+		}
+		.err {
+			font-size: 12px;
+			color: #b91c1c;
+			margin-bottom: 20px;
+		}
+		.actions {
+			display: flex;
+			gap: 10px;
+			justify-content: center;
+			flex-wrap: wrap;
+		}
+		button {
+			border: none;
+			border-radius: 8px;
+			padding: 10px 18px;
+			font-size: 13px;
+			font-weight: 600;
+			cursor: pointer;
+		}
+		.btn-primary {
+			background: #1e3a8a;
+			color: #ffffff;
+		}
+		.btn-primary:hover {
+			background: #1e40af;
+		}
+		.btn-secondary {
+			background: #ffffff;
+			color: #334155;
+			border: 1px solid #cbd5e1;
+		}
+		.btn-secondary:hover {
+			background: #f1f5f9;
+		}
+	</style>
+</head>
+<body>
+	<div class="card">
+		<img src="assets/icon.png" alt="Logo IKPM" />
+		<h1>Tidak Dapat Terhubung ke Server</h1>
+		<p>Pastikan server aplikasi persuratan sedang berjalan atau koneksi internet Anda aktif.</p>
+		<div class="url-box" id="server-url">Memuat...</div>
+		<div class="err" id="error-text"></div>
+		<div class="actions">
+			<button class="btn-primary" onclick="window.ikpmDesktop.retry()">Coba Lagi</button>
+			<button class="btn-secondary" onclick="window.ikpmDesktop.openSettings()">Ubah URL Server</button>
+		</div>
+	</div>
+	<script>
+		window.ikpmDesktop.getStatus().then((info) => {
+			document.getElementById('server-url').textContent = info.serverUrl;
+			if (info.lastError) {
+				document.getElementById('error-text').textContent = info.lastError;
+			}
+		});
+	</script>
+</body>
+</html>

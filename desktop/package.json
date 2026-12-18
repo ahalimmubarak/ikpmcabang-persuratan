@@ -1,0 +1,49 @@
+{
+	"name": "ikpm-surat-desktop",
+	"version": "1.0.0",
+	"description": "Aplikasi Desktop Persuratan IKPM Gontor Cabang Jambi (Online Client)",
+	"main": "main.js",
+	"scripts": {
+		"start": "electron .",
+		"pack": "electron-builder --dir",
+		"dist:portable": "electron-builder --win portable",
+		"dist": "electron-builder --win portable nsis"
+	},
+	"build": {
+		"appId": "id.or.ikpmjambi.surat.desktop",
+		"productName": "IKPM Jambi Surat",
+		"directories": {
+			"output": "dist"
+		},
+		"files": [
+			"main.js",
+			"preload.js",
+			"offline.html",
+			"settings.html",
+			"assets/**/*"
+		],
+		"win": {
+			"icon": "assets/icon.png",
+			"target": [
+				{
+					"target": "portable",
+					"arch": ["x64"]
+				},
+				{
+					"target": "nsis",
+					"arch": ["x64"]
+				}
+			]
+		},
+		"nsis": {
+			"oneClick": false,
+			"allowToChangeInstallationDirectory": true,
+			"createDesktopShortcut": true,
+			"createStartMenuShortcut": true
+		}
+	},
+	"devDependencies": {
+		"electron": "^35.2.0",
+		"electron-builder": "^26.0.12"
+	}
+}

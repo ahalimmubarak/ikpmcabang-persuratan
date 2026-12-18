@@ -26,3 +26,7 @@ vite.config.ts.timestamp-*
 # Local uploads & logs
 data/
 *.log
+
+# Desktop Electron build & dependencies
+desktop/node_modules/
+desktop/dist/

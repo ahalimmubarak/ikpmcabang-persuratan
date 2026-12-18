@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="id">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Pengaturan URL Server</title>
+	<style>
+		body {
+			margin: 0;
+			font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+			background: #f8fafc;
+			color: #0f172a;
+			padding: 24px;
+		}
+		h1 {
+			font-size: 17px;
+			margin: 0 0 8px;
+		}
+		p {
+			font-size: 13px;
+			color: #475569;
+			margin: 0 0 16px;
+			line-height: 1.5;
+		}
+		label {
+			display: block;
+			font-size: 12px;
+			font-weight: 600;
+			color: #334155;
+			margin-bottom: 6px;
+		}
+		input {
+			width: 100%;
+			box-sizing: border-box;
+			padding: 10px 12px;
+			border-radius: 8px;
+			border: 1px solid #cbd5e1;
+			font-size: 13px;
+			margin-bottom: 10px;
+		}
+		.presets {
+			display: flex;
+			gap: 8px;
+			flex-wrap: wrap;
+			margin-bottom: 20px;
+		}
+		.preset {
+			background: #e2e8f0;
+			color: #1e293b;
+			border: none;
+			border-radius: 6px;
+			padding: 5px 10px;
+			font-size: 11px;
+			cursor: pointer;
+		}
+		.preset:hover {
+			background: #cbd5e1;
+		}
+		.actions {
+			display: flex;
+			justify-content: flex-end;
+			gap: 8px;
+		}
+		button.save {
+			background: #1e3a8a;
+			color: #fff;
+			border: none;
+			border-radius: 8px;
+			padding: 9px 18px;
+			font-size: 13px;
+			font-weight: 600;
+			cursor: pointer;
+		}
+		button.save:hover {
+			background: #1e40af;
+		}
+	</style>
+</head>
+<body>
+	<h1>Pengaturan URL Server</h1>
+	<p>Masukkan alamat server aplikasi persuratan (lokal maupun domain VPS Coolify).</p>
+	<form id="form">
+		<label for="url">URL Server</label>
+		<input id="url" type="text" placeholder="http://localhost:3000" required />
+		<div class="presets">
+			<button type="button" class="preset" onclick="setUrl('http://localhost:3000')">localhost:3000</button>
+			<button type="button" class="preset" onclick="setUrl('http://localhost:5173')">localhost:5173 (dev)</button>
+		</div>
+		<div class="actions">
+			<button type="submit" class="save">Simpan &amp; Hubungkan</button>
+		</div>
+	</form>
+	<script>
+		const input = document.getElementById('url');
+		function setUrl(val) {
+			input.value = val;
+		}
+		window.ikpmDesktop.getStatus().then((info) => {
+			input.value = info.serverUrl || info.defaultUrl;
+		});
+		document.getElementById('form').addEventListener('submit', async (e) => {
+			e.preventDefault();
+			await window.ikpmDesktop.saveUrl(input.value);
+		});
+	</script>
+</body>
+</html>
