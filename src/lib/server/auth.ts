@@ -7,9 +7,11 @@ const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 hari
 
 function getSessionSecret(): string {
 	const secret = process.env.SESSION_SECRET;
-	if (!secret || secret.length < 16) {
+	if (!secret || secret.length < 32) {
 		if (process.env.NODE_ENV === 'production') {
-			console.warn('[Auth] PERINGATAN: SESSION_SECRET belum diatur atau terlalu pendek!');
+			throw new Error(
+				'[Auth] SESSION_SECRET wajib diisi minimal 32 karakter pada lingkungan produksi!'
+			);
 		}
 		return secret || 'dev-fallback-secret-change-in-production-32chars';
 	}
@@ -111,6 +113,12 @@ export function checkLoginRateLimit(ip: string): { allowed: boolean; retryAfterM
 
 export function recordFailedLogin(ip: string) {
 	const now = Date.now();
+	// Bersihkan entri kedaluwarsa jika map membesar agar memori tetap terkendali
+	if (loginAttempts.size > 1000) {
+		for (const [key, val] of loginAttempts.entries()) {
+			if (now > val.resetAt) loginAttempts.delete(key);
+		}
+	}
 	const entry = loginAttempts.get(ip);
 	if (!entry || now > entry.resetAt) {
 		loginAttempts.set(ip, { count: 1, resetAt: now + WINDOW_MS });
