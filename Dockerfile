@@ -1,5 +1,5 @@
 # Stage 1: Build aplikasi
-FROM node:20-slim AS builder
+FROM node:22-slim AS builder
 
 WORKDIR /app
 
@@ -11,7 +11,7 @@ RUN npm run build
 RUN npx esbuild src/lib/server/db/init.ts --bundle --platform=node --format=esm --packages=external --outfile=build/init.mjs
 
 # Stage 2: Runtime image ringan & non-root
-FROM node:20-slim AS runner
+FROM node:22-slim AS runner
 
 WORKDIR /app
 
