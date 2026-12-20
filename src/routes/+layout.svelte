@@ -23,20 +23,34 @@
 		Menu,
 		X,
 		PanelLeftClose,
-		PanelLeftOpen
+		PanelLeftOpen,
+		Sun,
+		Moon
 	} from '@lucide/svelte';
 
 	let { data, children }: { data: LayoutData; children: Snippet } = $props();
 	let mobileMenuOpen = $state(false);
 	let sidebarCollapsed = $state(false);
+	let isDark = $state(false);
 
 	onMount(() => {
+		isDark = document.documentElement.classList.contains('dark');
 		try {
 			sidebarCollapsed = localStorage.getItem('ikpm_sidebar_collapsed') === '1';
 		} catch {
 			// Abaikan jika localStorage tidak tersedia
 		}
 	});
+
+	function toggleTheme() {
+		isDark = !isDark;
+		document.documentElement.classList.toggle('dark', isDark);
+		try {
+			localStorage.setItem('ikpm_theme', isDark ? 'dark' : 'light');
+		} catch {
+			// Abaikan jika localStorage tidak tersedia
+		}
+	}
 
 	function toggleSidebar() {
 		sidebarCollapsed = !sidebarCollapsed;
@@ -68,7 +82,8 @@
 	const showShell = $derived(
 		Boolean(data.user) &&
 			page.url.pathname !== '/login' &&
-			page.url.pathname !== '/ganti-password'
+			page.url.pathname !== '/ganti-password' &&
+			!page.url.pathname.startsWith('/verifikasi')
 	);
 </script>
 
@@ -133,23 +148,38 @@
 			</nav>
 
 			<div class="p-4 border-t border-slate-200">
-				<div class="flex items-center {sidebarCollapsed ? 'justify-center' : 'justify-between gap-2'}">
+				<div class="flex {sidebarCollapsed ? 'flex-col items-center gap-2' : 'items-center justify-between gap-2'}">
 					{#if !sidebarCollapsed}
 						<p class="text-sm font-medium text-slate-800 truncate min-w-0">{data.user?.username}</p>
 					{/if}
-					<form method="POST" action="/logout">
+					<div class="flex {sidebarCollapsed ? 'flex-col items-center gap-2' : 'items-center gap-1.5'}">
 						<button
-							type="submit"
-							title={sidebarCollapsed ? `Keluar (${data.user?.username ?? ''})` : 'Keluar'}
-							aria-label="Keluar"
-							class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 {sidebarCollapsed ? 'p-2' : 'px-3 py-1.5'} text-xs font-medium text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+							type="button"
+							onclick={toggleTheme}
+							title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+							aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+							class="inline-flex items-center justify-center rounded-lg border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100 transition cursor-pointer"
 						>
-							<LogOut class="w-3.5 h-3.5" />
-							{#if !sidebarCollapsed}
-								<span>Keluar</span>
+							{#if isDark}
+								<Sun class="w-3.5 h-3.5" />
+							{:else}
+								<Moon class="w-3.5 h-3.5" />
 							{/if}
 						</button>
-					</form>
+						<form method="POST" action="/logout">
+							<button
+								type="submit"
+								title={sidebarCollapsed ? `Keluar (${data.user?.username ?? ''})` : 'Keluar'}
+								aria-label="Keluar"
+								class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 {sidebarCollapsed ? 'p-2' : 'px-3 py-1.5'} text-xs font-medium text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+							>
+								<LogOut class="w-3.5 h-3.5" />
+								{#if !sidebarCollapsed}
+									<span>Keluar</span>
+								{/if}
+							</button>
+						</form>
+					</div>
 				</div>
 			</div>
 		</aside>
@@ -164,11 +194,25 @@
 						<span class="text-sm font-bold text-slate-900">{data.orgName}</span>
 					{/if}
 				</div>
-				<button
-					type="button"
-					onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
-					class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700"
-				>
+				<div class="flex items-center gap-2">
+					<button
+						type="button"
+						onclick={toggleTheme}
+						title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+						aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+						class="inline-flex items-center justify-center rounded-lg border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+					>
+						{#if isDark}
+							<Sun class="w-4 h-4" />
+						{:else}
+							<Moon class="w-4 h-4" />
+						{/if}
+					</button>
+					<button
+						type="button"
+						onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
+						class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700"
+					>
 					{#if mobileMenuOpen}
 						<X class="w-4 h-4" />
 						<span>Tutup</span>
@@ -176,7 +220,8 @@
 						<Menu class="w-4 h-4" />
 						<span>Menu</span>
 					{/if}
-				</button>
+					</button>
+				</div>
 			</header>
 
 			{#if mobileMenuOpen}
@@ -210,5 +255,18 @@
 		</div>
 	</div>
 {:else}
+	<button
+		type="button"
+		onclick={toggleTheme}
+		title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+		aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+		class="fixed top-4 right-4 z-40 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-600 shadow-sm hover:bg-slate-100 transition cursor-pointer"
+	>
+		{#if isDark}
+			<Sun class="w-4 h-4" />
+		{:else}
+			<Moon class="w-4 h-4" />
+		{/if}
+	</button>
 	{@render children()}
 {/if}
