@@ -70,6 +70,7 @@ export async function saveUploadedFile(params: {
 	letterId?: number | null;
 	allowedKinds?: AllowedKey[];
 	maxBytes?: number;
+	transformBuffer?: (buffer: Buffer, detectedKind: AllowedKey) => Promise<Buffer>;
 }) {
 	const maxBytes = params.maxBytes ?? 15 * 1024 * 1024; // default 15MB
 	if (params.file.size <= 0) {
@@ -80,7 +81,7 @@ export async function saveUploadedFile(params: {
 	}
 
 	const arrayBuf = await params.file.arrayBuffer();
-	const buffer = Buffer.from(arrayBuf);
+	let buffer: Buffer = Buffer.from(arrayBuf);
 	const detected = detectFileTypeFromMagicBytes(buffer);
 	if (!detected) {
 		throw new Error('Format berkas tidak didukung. Gunakan PDF, PNG, JPG, atau WEBP.');
@@ -88,6 +89,10 @@ export async function saveUploadedFile(params: {
 
 	if (params.allowedKinds && !params.allowedKinds.includes(detected)) {
 		throw new Error(`Format berkas harus berupa: ${params.allowedKinds.join(', ').toUpperCase()}.`);
+	}
+
+	if (params.transformBuffer) {
+		buffer = await params.transformBuffer(buffer, detected);
 	}
 
 	const typeInfo = ALLOWED_TYPES[detected];

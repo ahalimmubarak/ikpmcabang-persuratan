@@ -93,11 +93,18 @@ export const actions: Actions = {
 				});
 			});
 		} catch (err) {
-			const msg = err instanceof Error ? err.message : '';
-			if (msg.includes('Duplicate entry')) {
+			const e = err as { message?: string; code?: string; cause?: { code?: string; message?: string } };
+			const msg = e?.message || '';
+			const causeMsg = e?.cause?.message || '';
+			if (
+				e?.code === 'ER_DUP_ENTRY' ||
+				e?.cause?.code === 'ER_DUP_ENTRY' ||
+				msg.includes('Duplicate entry') ||
+				causeMsg.includes('Duplicate entry')
+			) {
 				return fail(400, { error: `Nomor surat "${parsed.data.originNumber}" sudah pernah dicatat.` });
 			}
-			return fail(500, { error: msg || 'Gagal menyimpan surat masuk.' });
+			return fail(500, { error: causeMsg || msg || 'Gagal menyimpan surat masuk.' });
 		}
 
 		// Upload scan jika dilampirkan

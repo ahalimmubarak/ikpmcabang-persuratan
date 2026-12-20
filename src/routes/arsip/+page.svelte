@@ -2,8 +2,19 @@
 	import type { PageData } from './$types.js';
 	import { formatMasehiIndonesia } from '#lib/utils/date.js';
 	import { splitKopLines } from '#lib/letter/typography.js';
+	import Pagination from '#lib/components/Pagination.svelte';
 
 	let { data }: { data: PageData } = $props();
+	const hasActiveFilter = $derived(
+		Boolean(
+			data.filters.q ||
+				data.filters.direction ||
+				data.filters.typeId ||
+				data.filters.dateFrom ||
+				data.filters.dateTo ||
+				data.filters.tag
+		)
+	);
 </script>
 
 <div class="space-y-6">
@@ -48,6 +59,11 @@
 			<button type="submit" class="self-end rounded-lg bg-blue-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-800 cursor-pointer">
 				Cari
 			</button>
+			{#if hasActiveFilter}
+				<a href="/arsip" class="self-end rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+					Reset
+				</a>
+			{/if}
 		</div>
 	</form>
 
@@ -89,7 +105,7 @@
 							<td class="px-4 py-3 text-slate-700">{splitKopLines(item.party).join(' ')}</td>
 							<td class="px-4 py-3">
 								{#if files.length === 0}
-									<span class="text-xs text-slate-400">-</span>
+									<span class="text-xs text-slate-500">-</span>
 								{:else}
 									<div class="flex flex-col gap-1">
 										{#each files as f}
@@ -100,18 +116,35 @@
 									</div>
 								{/if}
 							</td>
-							<td class="px-4 py-3 text-right">
-								<a
-									href={item.direction === 'incoming' ? `/surat-masuk/${item.id}` : `/surat-keluar/${item.id}`}
-									class="text-xs font-medium text-blue-900 hover:underline"
-								>
-									Buka
-								</a>
+							<td class="px-4 py-3 text-right whitespace-nowrap">
+								{#if item.direction === 'outgoing' && (item.status === 'final' || item.status === 'cancelled')}
+									<div class="inline-flex items-center gap-3">
+										<a href="/surat-keluar/{item.id}?mode=preview" class="text-xs font-medium text-blue-900 hover:underline">
+											Lihat
+										</a>
+										<a href="/surat-keluar/{item.id}" class="text-xs font-medium text-slate-700 hover:underline">
+											Edit
+										</a>
+									</div>
+								{:else}
+									<a
+										href={item.direction === 'incoming' ? `/surat-masuk/${item.id}` : `/surat-keluar/${item.id}`}
+										class="text-xs font-medium text-blue-900 hover:underline"
+									>
+										{item.direction === 'incoming' ? 'Buka' : 'Edit'}
+									</a>
+								{/if}
 							</td>
 						</tr>
 					{/each}
 				{/if}
 			</tbody>
 		</table>
+		<Pagination
+			currentPage={data.pagination.currentPage}
+			totalPages={data.pagination.totalPages}
+			totalItems={data.pagination.totalItems}
+			perPage={data.pagination.perPage}
+		/>
 	</div>
 </div>

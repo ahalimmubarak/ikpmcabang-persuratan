@@ -11,7 +11,7 @@ import {
 	sections,
 	signers
 } from '#lib/server/db/schema.js';
-import { allocateNextLetterNumber, ensureCounterForParams } from '#lib/server/numbering.js';
+import { allocateNextLetterNumber, assertUniqueLetterNumber, ensureCounterForParams } from '#lib/server/numbering.js';
 import { toHijriDate } from '#lib/utils/date.js';
 import { logActivity } from '#lib/server/audit.js';
 import type { Actions, PageServerLoad } from './$types.js';
@@ -128,6 +128,8 @@ export const actions: Actions = {
 					seqNum = allocated.sequenceNumber;
 				}
 
+				await assertUniqueLetterNumber(tx, assignedNumber);
+
 				const [ins] = await tx
 					.insert(letters)
 					.values({
@@ -168,11 +170,18 @@ export const actions: Actions = {
 				}
 			});
 		} catch (err) {
-			const msg = err instanceof Error ? err.message : '';
-			if (msg.includes('Duplicate entry')) {
+			const e = err as { message?: string; code?: string; cause?: { code?: string; message?: string } };
+			const msg = e?.message || '';
+			const causeMsg = e?.cause?.message || '';
+			if (
+				e?.code === 'ER_DUP_ENTRY' ||
+				e?.cause?.code === 'ER_DUP_ENTRY' ||
+				msg.includes('Duplicate entry') ||
+				causeMsg.includes('Duplicate entry')
+			) {
 				return fail(400, { error: `Nomor surat "${assignedNumber}" sudah terdaftar. Gunakan nomor lain.` });
 			}
-			return fail(500, { error: msg || 'Gagal menyimpan surat keluar.' });
+			return fail(500, { error: causeMsg || msg || 'Gagal menyimpan surat keluar.' });
 		}
 
 		await logActivity({

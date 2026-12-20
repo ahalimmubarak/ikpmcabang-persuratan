@@ -3,9 +3,27 @@
 	import type { ActionData, PageData } from './$types.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
+
+	const tabs = [
+		{ id: 'org', label: 'Organisasi & Kop' },
+		{ id: 'sections', label: 'Kode Bagian' },
+		{ id: 'types', label: 'Jenis Surat' },
+		{ id: 'signers', label: 'Penandatangan & TTD' },
+		{ id: 'password', label: 'Keamanan Akun' }
+	] as const;
+
+	type TabId = (typeof tabs)[number]['id'];
+	let activeTab = $state<TabId>('org');
+
+	$effect(() => {
+		const sec = form?.section;
+		if (sec === 'org' || sec === 'sections' || sec === 'types' || sec === 'signers' || sec === 'password') {
+			activeTab = sec;
+		}
+	});
 </script>
 
-<div class="space-y-8">
+<div class="space-y-6">
 	<div>
 		<h1 class="text-2xl font-semibold text-slate-900">Pengaturan Sistem</h1>
 		<p class="text-sm text-slate-500 mt-1">
@@ -13,8 +31,24 @@
 		</p>
 	</div>
 
+	<div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3" role="tablist">
+		{#each tabs as tab}
+			<button
+				type="button"
+				role="tab"
+				aria-selected={activeTab === tab.id}
+				onclick={() => (activeTab = tab.id)}
+				class="rounded-lg px-3.5 py-2 text-xs font-medium transition cursor-pointer {activeTab === tab.id
+					? 'bg-blue-900 text-white'
+					: 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}"
+			>
+				{tab.label}
+			</button>
+		{/each}
+	</div>
+
 	<!-- 1. Profil Organisasi & Format Penomoran -->
-	<section class="bg-white rounded-xl border border-slate-200 p-6">
+	<section class="bg-white rounded-xl border border-slate-200 p-6 {activeTab === 'org' ? '' : 'hidden'}">
 		<h2 class="text-lg font-semibold text-slate-900">Profil Organisasi & Format Penomoran</h2>
 		<p class="text-xs text-slate-500 mt-0.5">Digunakan pada Kop Surat dan pola nomor otomatis.</p>
 
@@ -27,11 +61,11 @@
 
 		<form method="POST" action="?/saveOrg" enctype="multipart/form-data" use:enhance class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
 			<div>
-				<label for="institutionName" class="block text-sm font-medium text-slate-700 mb-1">Nama Lembaga <span class="text-xs font-normal text-slate-400">(gunakan &lt;br&gt; atau Enter untuk baris baru)</span></label>
+				<label for="institutionName" class="block text-sm font-medium text-slate-700 mb-1">Nama Lembaga <span class="text-xs font-normal text-slate-500">(gunakan &lt;br&gt; atau Enter untuk baris baru)</span></label>
 				<textarea id="institutionName" name="institutionName" rows="2" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{data.org?.institutionName ?? ''}</textarea>
 			</div>
 			<div>
-				<label for="subInstitutionName" class="block text-sm font-medium text-slate-700 mb-1">Sub-Lembaga (Cabang) <span class="text-xs font-normal text-slate-400">(gunakan &lt;br&gt; atau Enter untuk baris baru)</span></label>
+				<label for="subInstitutionName" class="block text-sm font-medium text-slate-700 mb-1">Sub-Lembaga (Cabang) <span class="text-xs font-normal text-slate-500">(gunakan &lt;br&gt; atau Enter untuk baris baru)</span></label>
 				<textarea id="subInstitutionName" name="subInstitutionName" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{data.org?.subInstitutionName ?? ''}</textarea>
 			</div>
 			<div>
@@ -43,7 +77,7 @@
 				<input id="phone" name="phone" type="text" value={data.org?.phone ?? ''} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
 			</div>
 			<div class="md:col-span-2">
-				<label for="address" class="block text-sm font-medium text-slate-700 mb-1">Alamat Sekretariat <span class="text-xs font-normal text-slate-400">(gunakan &lt;br&gt; atau Enter untuk baris baru)</span></label>
+				<label for="address" class="block text-sm font-medium text-slate-700 mb-1">Alamat Sekretariat <span class="text-xs font-normal text-slate-500">(gunakan &lt;br&gt; atau Enter untuk baris baru)</span></label>
 				<textarea id="address" name="address" rows="2" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{data.org?.address ?? ''}</textarea>
 			</div>
 			<div>
@@ -92,6 +126,10 @@
 					<input id="logoFile" name="logoFile" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-medium hover:file:bg-slate-200" />
 					{#if data.org?.logoFileId}
 						<img src="/api/files/{data.org.logoFileId}" alt="Logo kop surat" class="mt-2 h-14 object-contain border border-slate-200 rounded p-1" />
+						<label class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-red-700 cursor-pointer">
+							<input type="checkbox" name="removeLogo" />
+							Hapus logo kop saat disimpan
+						</label>
 					{/if}
 				</div>
 				<div>
@@ -100,6 +138,10 @@
 					<p class="mt-1 text-[11px] text-slate-500">Opsional. Dipakai untuk sidebar, halaman login, verifikasi, dan favicon tab browser. Jika kosong, memakai Logo Kop Surat.</p>
 					{#if data.org?.appLogoFileId}
 						<img src="/api/files/{data.org.appLogoFileId}" alt="Logo aplikasi" class="mt-2 h-14 object-contain border border-slate-200 rounded p-1" />
+						<label class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-red-700 cursor-pointer">
+							<input type="checkbox" name="removeAppLogo" />
+							Hapus logo aplikasi saat disimpan
+						</label>
 					{/if}
 				</div>
 				<div>
@@ -107,6 +149,10 @@
 					<input id="stampFile" name="stampFile" type="file" accept="image/png,image/webp" class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-medium hover:file:bg-slate-200" />
 					{#if data.org?.stampFileId}
 						<img src="/api/files/{data.org.stampFileId}" alt="Stempel organisasi" class="mt-2 h-14 object-contain border border-slate-200 rounded p-1" />
+						<label class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-red-700 cursor-pointer">
+							<input type="checkbox" name="removeStamp" />
+							Hapus stempel saat disimpan
+						</label>
 					{/if}
 				</div>
 			</div>
@@ -120,7 +166,7 @@
 	</section>
 
 	<!-- 2. Kode Bagian -->
-	<section class="bg-white rounded-xl border border-slate-200 p-6">
+	<section class="bg-white rounded-xl border border-slate-200 p-6 {activeTab === 'sections' ? '' : 'hidden'}">
 		<h2 class="text-lg font-semibold text-slate-900">Kode Bagian (Huruf Kapital)</h2>
 		<p class="text-xs text-slate-500 mt-0.5">Contoh: A = Pimpinan/Ketua, B = Sekretariat, C = Bendahara.</p>
 
@@ -175,7 +221,7 @@
 	</section>
 
 	<!-- 3. Jenis Surat -->
-	<section class="bg-white rounded-xl border border-slate-200 p-6">
+	<section class="bg-white rounded-xl border border-slate-200 p-6 {activeTab === 'types' ? '' : 'hidden'}">
 		<h2 class="text-lg font-semibold text-slate-900">Jenis Surat & Kode (Huruf Kecil)</h2>
 		<p class="text-xs text-slate-500 mt-0.5">Kode a-z digunakan dalam format nomor surat: [Urut]/[Lembaga]/[Bagian]-[Jenis]/[Bulan]/[Tahun].</p>
 
@@ -227,7 +273,7 @@
 	</section>
 
 	<!-- 4. Penandatangan & Scan TTD -->
-	<section class="bg-white rounded-xl border border-slate-200 p-6">
+	<section class="bg-white rounded-xl border border-slate-200 p-6 {activeTab === 'signers' ? '' : 'hidden'}">
 		<h2 class="text-lg font-semibold text-slate-900">Data Penandatangan & Scan TTD</h2>
 		<p class="text-xs text-slate-500 mt-0.5">Unggah gambar tanda tangan (PNG transparan) untuk ditempel otomatis pada blok pengesahan.</p>
 
@@ -268,7 +314,7 @@
 						{#if s.signatureFileId}
 							<img src="/api/files/{s.signatureFileId}" alt="TTD {s.name}" class="h-10 object-contain bg-white border border-slate-200 rounded px-2" />
 						{:else}
-							<span class="text-xs text-slate-400">Belum ada scan TTD</span>
+							<span class="text-xs text-slate-500">Belum ada scan TTD</span>
 						{/if}
 					</div>
 				</form>
@@ -298,7 +344,7 @@
 	</section>
 
 	<!-- 5. Ganti Password -->
-	<section class="bg-white rounded-xl border border-slate-200 p-6">
+	<section class="bg-white rounded-xl border border-slate-200 p-6 {activeTab === 'password' ? '' : 'hidden'}">
 		<h2 class="text-lg font-semibold text-slate-900">Keamanan Akun (Ganti Password)</h2>
 
 		{#if form?.section === 'password' && form?.error}

@@ -108,9 +108,9 @@ export const actions: Actions = {
 		}
 
 		const [existing] = await db.select().from(organizationSettings).limit(1);
-		let logoFileId = existing?.logoFileId ?? null;
-		let appLogoFileId = existing?.appLogoFileId ?? null;
-		let stampFileId = existing?.stampFileId ?? null;
+		let logoFileId = formData.get('removeLogo') === 'on' ? null : (existing?.logoFileId ?? null);
+		let appLogoFileId = formData.get('removeAppLogo') === 'on' ? null : (existing?.appLogoFileId ?? null);
+		let stampFileId = formData.get('removeStamp') === 'on' ? null : (existing?.stampFileId ?? null);
 
 		try {
 			const logoFile = formData.get('logoFile');

@@ -3,6 +3,7 @@
 	import { formatMasehiIndonesia } from '#lib/utils/date.js';
 	import { splitKopLines } from '#lib/letter/typography.js';
 	import { Plus, Filter } from '@lucide/svelte';
+	import Pagination from '#lib/components/Pagination.svelte';
 
 	let { data }: { data: PageData } = $props();
 
@@ -34,6 +35,17 @@
 	</div>
 
 	<form method="GET" class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap gap-3 items-end">
+		<div class="flex-1 min-w-[200px]">
+			<label for="f-q" class="block text-xs font-medium text-slate-600 mb-1">Cari Surat</label>
+			<input
+				id="f-q"
+				name="q"
+				type="text"
+				value={data.q}
+				placeholder="Nomor surat, perihal, atau tujuan..."
+				class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white"
+			/>
+		</div>
 		<div>
 			<label for="f-status" class="block text-xs font-medium text-slate-600 mb-1">Status</label>
 			<select id="f-status" name="status" value={data.statusFilter} class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
@@ -56,6 +68,11 @@
 			<Filter class="w-3.5 h-3.5" />
 			<span>Filter</span>
 		</button>
+		{#if data.q || data.statusFilter || data.typeFilter}
+			<a href="/surat-keluar" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+				Reset
+			</a>
+		{/if}
 	</form>
 
 	<div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
@@ -94,15 +111,32 @@
 									{badge.label}
 								</span>
 							</td>
-							<td class="px-4 py-3 text-right">
-								<a href="/surat-keluar/{item.id}" class="text-blue-900 hover:underline font-medium text-xs">
-									Buka
-								</a>
+							<td class="px-4 py-3 text-right whitespace-nowrap">
+								{#if item.status === 'final' || item.status === 'cancelled'}
+									<div class="inline-flex items-center gap-3">
+										<a href="/surat-keluar/{item.id}?mode=preview" class="text-blue-900 hover:underline font-medium text-xs">
+											Lihat
+										</a>
+										<a href="/surat-keluar/{item.id}" class="text-slate-700 hover:underline font-medium text-xs">
+											Edit
+										</a>
+									</div>
+								{:else}
+									<a href="/surat-keluar/{item.id}" class="text-blue-900 hover:underline font-medium text-xs">
+										Edit
+									</a>
+								{/if}
 							</td>
 						</tr>
 					{/each}
 				{/if}
 			</tbody>
 		</table>
+		<Pagination
+			currentPage={data.pagination.currentPage}
+			totalPages={data.pagination.totalPages}
+			totalItems={data.pagination.totalItems}
+			perPage={data.pagination.perPage}
+		/>
 	</div>
 </div>

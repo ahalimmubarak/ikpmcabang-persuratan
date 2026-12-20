@@ -30,7 +30,7 @@
 		</div>
 		<form method="GET" class="flex items-center gap-2">
 			<input name="month" type="month" value={data.monthParam} class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white" />
-			<button type="submit" class="rounded-lg bg-slate-800 px-3.5 py-1.5 text-sm font-medium text-white cursor-pointer">
+			<button type="submit" class="rounded-lg bg-slate-800 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-slate-700 transition cursor-pointer">
 				Tampilkan
 			</button>
 		</form>

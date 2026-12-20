@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageData } from './$types.js';
+	import Pagination from '#lib/components/Pagination.svelte';
 
 	let { data }: { data: PageData } = $props();
 </script>
@@ -27,9 +28,14 @@
 			<label for="log-act" class="block text-xs font-medium text-slate-600 mb-1">Jenis Aksi</label>
 			<input id="log-act" name="action" type="text" value={data.actionFilter} placeholder="mis. LOGIN, EXPORT_PDF" class="w-48 rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
 		</div>
-		<button type="submit" class="rounded-lg bg-slate-800 px-4 py-1.5 text-sm font-medium text-white cursor-pointer">
+		<button type="submit" class="rounded-lg bg-slate-800 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-700 transition cursor-pointer">
 			Filter
 		</button>
+		{#if data.q || data.actionFilter}
+			<a href="/log-aktivitas" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+				Reset
+			</a>
+		{/if}
 	</form>
 
 	<div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
@@ -57,5 +63,11 @@
 				{/each}
 			</tbody>
 		</table>
+		<Pagination
+			currentPage={data.pagination.currentPage}
+			totalPages={data.pagination.totalPages}
+			totalItems={data.pagination.totalItems}
+			perPage={data.pagination.perPage}
+		/>
 	</div>
 </div>

@@ -16,5 +16,22 @@
 	select,
 	textarea {
 		font-size: 1rem;
+		transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	}
+
+	input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+	select:focus,
+	textarea:focus {
+		outline: none;
+		border-color: #1e3a8a;
+		box-shadow: 0 0 0 3px rgb(30 58 138 / 0.15);
+	}
+
+	button:focus-visible,
+	a:focus-visible,
+	input[type="checkbox"]:focus-visible,
+	input[type="radio"]:focus-visible {
+		outline: 2px solid #1e3a8a;
+		outline-offset: 2px;
 	}
 }

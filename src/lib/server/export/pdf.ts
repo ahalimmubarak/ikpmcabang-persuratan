@@ -392,7 +392,8 @@ export async function generateOutgoingLetterPdf(params: {
 		signer: SignerInfo | null,
 		sigUri: string | null,
 		sigTransform: ImageTransform | undefined,
-		withStamp: boolean
+		withStamp: boolean,
+		showPositionBelow = false
 	) => {
 		const bgLayer: unknown[] = [];
 		const boxHeight = 60; // h-20 (80px = 60pt)
@@ -438,7 +439,10 @@ export async function generateOutgoingLetterPdf(params: {
 				...bgLayer,
 				{ text: label, fontSize: bodyPt },
 				{ text: ' ', margin: [0, 26, 0, 26] },
-				{ text: formatName(signer), bold: true, decoration: 'underline', fontSize: bodyPt }
+				{ text: formatName(signer), bold: true, decoration: 'underline', fontSize: bodyPt },
+				...(showPositionBelow && signer?.positionLabel
+					? [{ text: signer.positionLabel, fontSize: bodyPt }]
+					: [])
 			]
 		};
 	};
@@ -467,7 +471,8 @@ export async function generateOutgoingLetterPdf(params: {
 						s3,
 						s3Sig,
 						params.content.sig3Transform,
-						false
+						false,
+						true
 					),
 					width: '50%'
 				},
@@ -536,7 +541,8 @@ export async function generateOutgoingLetterPdf(params: {
 								{
 									image: qrDataUrl,
 									width: 42,
-									height: 42
+									height: 42,
+									link: params.verificationUrl
 								}
 							]
 						};

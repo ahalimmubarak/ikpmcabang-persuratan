@@ -96,7 +96,7 @@ export const letters = mysqlTable(
 		direction: varchar('direction', { length: 16 }).notNull(), // 'incoming' | 'outgoing'
 		letterTypeId: int('letter_type_id'),
 		sectionId: int('section_id'),
-		letterNumber: varchar('letter_number', { length: 120 }).unique(),
+		letterNumber: varchar('letter_number', { length: 120 }),
 		sequenceNumber: int('sequence_number'),
 		year: int('year').notNull(),
 		dateMasehi: date('date_masehi', { mode: 'string' }).notNull(),
@@ -120,7 +120,8 @@ export const letters = mysqlTable(
 		index('idx_letters_type').on(table.letterTypeId),
 		index('idx_letters_status').on(table.status),
 		index('idx_letters_subject').on(table.subject),
-		index('idx_letters_party').on(table.party)
+		index('idx_letters_party').on(table.party),
+		index('idx_letters_number').on(table.letterNumber)
 	]
 );
 

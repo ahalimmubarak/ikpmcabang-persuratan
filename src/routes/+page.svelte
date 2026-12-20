@@ -108,7 +108,7 @@
 					{#each data.recentLogs as log}
 						<li class="py-2">
 							<div class="text-slate-800">{log.summary}</div>
-							<div class="text-xs text-slate-400">
+							<div class="text-xs text-slate-500">
 								{new Date(log.createdAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} • {log.action}
 							</div>
 						</li>

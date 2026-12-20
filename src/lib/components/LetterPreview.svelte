@@ -412,6 +412,9 @@
 							{/if}
 						</div>
 						<div class="relative z-20 font-bold underline">{formatSignerFullName(signer3)}</div>
+						{#if signer3?.positionLabel}
+							<div class="relative z-20">{signer3.positionLabel}</div>
+						{/if}
 					</div>
 				</div>
 			{/if}
@@ -449,7 +452,19 @@
 					<div>melalui QR Code ini.</div>
 				</div>
 				{#if qrDataUrl}
-					<img src={qrDataUrl} alt="QR Verifikasi Surat" class="h-14 w-14 border border-slate-200 p-0.5 bg-white" />
+					{#if verificationUrl}
+						<a
+							href={verificationUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							title="Buka halaman verifikasi keaslian surat"
+							class="inline-block"
+						>
+							<img src={qrDataUrl} alt="QR Verifikasi Surat" class="h-14 w-14 border border-slate-200 p-0.5 bg-white" />
+						</a>
+					{:else}
+						<img src={qrDataUrl} alt="QR Verifikasi Surat" class="h-14 w-14 border border-slate-200 p-0.5 bg-white" />
+					{/if}
 				{:else}
 					<div class="h-14 w-14 border border-dashed border-slate-300 flex items-center justify-center text-[7pt] text-slate-400 text-center leading-tight">
 						QR<br/>Final

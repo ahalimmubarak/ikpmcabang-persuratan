@@ -2,6 +2,7 @@
 	import type { PageData } from './$types.js';
 	import { formatMasehiIndonesia } from '#lib/utils/date.js';
 	import { Plus, Filter } from '@lucide/svelte';
+	import Pagination from '#lib/components/Pagination.svelte';
 
 	let { data }: { data: PageData } = $props();
 
@@ -35,6 +36,17 @@
 	</div>
 
 	<form method="GET" class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap gap-3 items-end">
+		<div class="flex-1 min-w-[200px]">
+			<label for="sm-q" class="block text-xs font-medium text-slate-600 mb-1">Cari Surat</label>
+			<input
+				id="sm-q"
+				name="q"
+				type="text"
+				value={data.q}
+				placeholder="No. agenda, no. surat asal, perihal, atau pengirim..."
+				class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white"
+			/>
+		</div>
 		<div>
 			<label for="sm-status" class="block text-xs font-medium text-slate-600 mb-1">Status Pelaporan</label>
 			<select id="sm-status" name="status" value={data.statusFilter} class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
@@ -49,6 +61,11 @@
 			<Filter class="w-3.5 h-3.5" />
 			<span>Filter</span>
 		</button>
+		{#if data.q || data.statusFilter}
+			<a href="/surat-masuk" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+				Reset
+			</a>
+		{/if}
 	</form>
 
 	<div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
@@ -95,5 +112,11 @@
 				{/if}
 			</tbody>
 		</table>
+		<Pagination
+			currentPage={data.pagination.currentPage}
+			totalPages={data.pagination.totalPages}
+			totalItems={data.pagination.totalItems}
+			perPage={data.pagination.perPage}
+		/>
 	</div>
 </div>

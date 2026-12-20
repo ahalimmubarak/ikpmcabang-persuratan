@@ -4,6 +4,7 @@
 	import { Download } from '@lucide/svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
+	let restoring = $state(false);
 </script>
 
 <div class="max-w-3xl space-y-6">
@@ -65,7 +66,16 @@
 			use:enhance={({ cancel }) => {
 				if (!confirm('Yakin ingin menimpa seluruh database dan berkas saat ini dengan file backup?')) {
 					cancel();
+					return;
 				}
+				restoring = true;
+				return async ({ update }) => {
+					try {
+						await update();
+					} finally {
+						restoring = false;
+					}
+				};
 			}}
 			class="space-y-4"
 		>
@@ -81,8 +91,12 @@
 				<label for="confirmText" class="block text-xs font-medium text-slate-700 mb-1">Ketik <strong>RESTORE</strong> untuk konfirmasi</label>
 				<input id="confirmText" name="confirmText" type="text" required placeholder="RESTORE" class="w-48 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-mono" />
 			</div>
-			<button type="submit" class="rounded-lg bg-red-700 px-5 py-2 text-sm font-medium text-white hover:bg-red-600 cursor-pointer">
-				Jalankan Restore
+			<button
+				type="submit"
+				disabled={restoring}
+				class="rounded-lg bg-red-700 px-5 py-2 text-sm font-medium text-white hover:bg-red-600 disabled:opacity-60 cursor-pointer"
+			>
+				{restoring ? 'Memulihkan data...' : 'Jalankan Restore'}
 			</button>
 		</form>
 	</section>

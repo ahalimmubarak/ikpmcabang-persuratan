@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { beforeNavigate } from '$app/navigation';
 	import { ChevronDown } from '@lucide/svelte';
 	import LetterPreview, {
 		type OrgInfo,
 		type OutgoingContent,
 		type SignerInfo
 	} from './LetterPreview.svelte';
+	import ScaledPaperWrapper from './ScaledPaperWrapper.svelte';
 	import { formatDualDate, todayIsoJakarta } from '#lib/utils/date.js';
 
 	interface LetterTypeOption {
@@ -31,7 +33,8 @@
 		successMsg = '',
 		isEdit = false,
 		letterStatus = 'draft',
-		verificationUrl = ''
+		verificationUrl = '',
+		onDirtyChange
 	}: {
 		org: OrgInfo | null;
 		letterTypes: LetterTypeOption[];
@@ -56,6 +59,7 @@
 		isEdit?: boolean;
 		letterStatus?: string;
 		verificationUrl?: string;
+		onDirtyChange?: (dirty: boolean) => void;
 	} = $props();
 
 	const defaultContent: OutgoingContent = {
@@ -185,6 +189,51 @@
 	const isCancelled = $derived(letterStatus === 'cancelled');
 
 	let openSections = $state({ s1: true, s2: false, s3: false });
+	let isSubmitting = $state(false);
+
+	const currentSnapshot = $derived(
+		JSON.stringify({
+			letterTypeId,
+			sectionId,
+			dateMasehi,
+			hijriOffset,
+			subject,
+			attachment,
+			paperSize,
+			isManualNumber,
+			manualLetterNumber,
+			tags,
+			content
+		})
+	);
+	let savedSnapshot = $state('');
+
+	$effect(() => {
+		if (!savedSnapshot) {
+			savedSnapshot = currentSnapshot;
+		}
+	});
+
+	const hasUnsavedChanges = $derived(Boolean(savedSnapshot) && currentSnapshot !== savedSnapshot && !isSubmitting);
+
+	$effect(() => {
+		onDirtyChange?.(hasUnsavedChanges);
+	});
+
+	$effect(() => {
+		if (!hasUnsavedChanges) return;
+		const handler = (e: BeforeUnloadEvent) => {
+			e.preventDefault();
+		};
+		window.addEventListener('beforeunload', handler);
+		return () => window.removeEventListener('beforeunload', handler);
+	});
+
+	beforeNavigate(({ cancel }) => {
+		if (hasUnsavedChanges && !confirm('Ada perubahan surat yang belum disimpan. Yakin ingin meninggalkan halaman ini?')) {
+			cancel();
+		}
+	});
 
 	function ensureRequiredSectionsOpen() {
 		if (!subject.trim() || !dateMasehi || (isManualNumber && !manualLetterNumber.trim())) {
@@ -208,7 +257,20 @@
 	<form
 		method="POST"
 		action={isEdit ? '?/update' : '?/create'}
-		use:enhance
+		use:enhance={() => {
+			isSubmitting = true;
+			const snapshotAtSubmit = currentSnapshot;
+			return async ({ result, update }) => {
+				try {
+					await update();
+					if (result.type === 'success' || result.type === 'redirect') {
+						savedSnapshot = snapshotAtSubmit;
+					}
+				} finally {
+					isSubmitting = false;
+				}
+			};
+		}}
 		class="xl:col-span-5 bg-white rounded-xl border border-slate-200 p-5 space-y-3"
 	>
 		<input type="hidden" name="contentJson" value={JSON.stringify(content)} />
@@ -277,12 +339,30 @@
 			<p class="text-xs text-slate-500">Tanggal Ganda: <strong class="text-slate-700">{dualDate.combined}</strong></p>
 
 			<div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
-				<div class="flex items-center justify-between">
+				<div class="flex flex-wrap items-center justify-between gap-2">
 					<span class="text-xs font-medium text-slate-700">Pratinjau Nomor Surat:</span>
-					<label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-						<input type="checkbox" name="isManualNumber" bind:checked={isManualNumber} />
-						Pakai nomor tertentu
-					</label>
+					<div class="flex flex-wrap items-center gap-3">
+						<label class="inline-flex items-center gap-1.5 text-xs text-slate-700 font-medium cursor-pointer">
+							<input
+								type="checkbox"
+								checked={isManualNumber && manualLetterNumber.trim().toUpperCase() === 'ISTIMEWA'}
+								onchange={(e) => {
+									if (e.currentTarget.checked) {
+										isManualNumber = true;
+										manualLetterNumber = 'ISTIMEWA';
+									} else {
+										isManualNumber = false;
+										manualLetterNumber = '';
+									}
+								}}
+							/>
+							Nomor Istimewa
+						</label>
+						<label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+							<input type="checkbox" name="isManualNumber" bind:checked={isManualNumber} />
+							Pakai nomor tertentu
+						</label>
+					</div>
 				</div>
 				{#if isManualNumber}
 					<input
@@ -313,7 +393,7 @@
 
 			<div>
 				<label for="subject" class="block text-xs font-medium text-slate-700 mb-1">
-					Perihal/Hal <span class="font-normal text-slate-400">(gunakan &lt;br&gt; untuk baris baru)</span>
+					Perihal/Hal <span class="font-normal text-slate-500">(gunakan &lt;br&gt; untuk baris baru)</span>
 				</label>
 				<input id="subject" name="subject" type="text" bind:value={subject} required placeholder="Contoh: Permohonan Peminjaman Tempat" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
 			</div>
@@ -338,7 +418,7 @@
 			<div class="grid grid-cols-2 gap-3">
 				<div>
 					<label for="recipientName" class="block text-xs font-medium text-slate-700 mb-1">
-						Kepada Yth. <span class="font-normal text-slate-400">(bisa pakai &lt;br&gt;)</span>
+						Kepada Yth. <span class="font-normal text-slate-500">(bisa pakai &lt;br&gt;)</span>
 					</label>
 					<input id="recipientName" type="text" bind:value={content.recipientName} required placeholder="Nama/Jabatan Tujuan" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm" />
 				</div>
@@ -639,25 +719,32 @@
 		</div>
 
 		{#if !isCancelled}
-			<div class="pt-3 border-t border-slate-200 flex flex-wrap gap-2">
-				<button
-					type="submit"
-					name="intent"
-					value="draft"
-					onclick={ensureRequiredSectionsOpen}
-					class="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-				>
-					Simpan Draf
-				</button>
-				<button
-					type="submit"
-					name="intent"
-					value="final"
-					onclick={ensureRequiredSectionsOpen}
-					class="flex-1 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800 cursor-pointer"
-				>
-					Simpan Final & Terbitkan Nomor
-				</button>
+			<div class="pt-3 border-t border-slate-200 space-y-2">
+				{#if hasUnsavedChanges}
+					<div class="rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-medium text-amber-800">
+						Ada perubahan yang belum disimpan.
+					</div>
+				{/if}
+				<div class="flex flex-wrap gap-2">
+					<button
+						type="submit"
+						name="intent"
+						value="draft"
+						onclick={ensureRequiredSectionsOpen}
+						class="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+					>
+						Simpan Draf
+					</button>
+					<button
+						type="submit"
+						name="intent"
+						value="final"
+						onclick={ensureRequiredSectionsOpen}
+						class="flex-1 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800 cursor-pointer"
+					>
+						Simpan Final & Terbitkan Nomor
+					</button>
+				</div>
 			</div>
 		{/if}
 	</form>
@@ -668,17 +755,19 @@
 			<span class="text-xs font-medium text-slate-600">Pratinjau Kertas ({paperSize})</span>
 			<span class="text-xs text-slate-500">Margin: Atas 10mm, Bawah 20mm, Kiri 25mm, Kanan 20mm</span>
 		</div>
-		<LetterPreview
-			{org}
-			{signers}
-			letterNumber={displayedNumber}
-			{dateMasehi}
-			{hijriOffset}
-			{attachment}
-			{subject}
-			{paperSize}
-			{verificationUrl}
-			{content}
-		/>
+		<ScaledPaperWrapper {paperSize}>
+			<LetterPreview
+				{org}
+				{signers}
+				letterNumber={displayedNumber}
+				{dateMasehi}
+				{hijriOffset}
+				{attachment}
+				{subject}
+				{paperSize}
+				{verificationUrl}
+				{content}
+			/>
+		</ScaledPaperWrapper>
 	</div>
 </div>

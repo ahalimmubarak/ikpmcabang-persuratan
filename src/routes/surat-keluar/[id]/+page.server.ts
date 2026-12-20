@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
 import { error, fail, redirect } from '@sveltejs/kit';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '#lib/server/db/index.js';
 import {
@@ -12,8 +13,9 @@ import {
 	sections,
 	signers
 } from '#lib/server/db/schema.js';
-import { allocateNextLetterNumber, ensureCounterForParams } from '#lib/server/numbering.js';
-import { saveUploadedFile } from '#lib/server/storage.js';
+import { allocateNextLetterNumber, assertUniqueLetterNumber, ensureCounterForParams } from '#lib/server/numbering.js';
+import { resolveSafeUploadPath, saveUploadedFile } from '#lib/server/storage.js';
+import { stampQrOnPdf, type PdfQrStampMode } from '#lib/server/export/pdf-qr-stamp.js';
 import { toHijriDate } from '#lib/utils/date.js';
 import { logActivity } from '#lib/server/audit.js';
 import { runLetterQaCheck } from '#lib/server/qa-check.js';
@@ -161,6 +163,8 @@ export const actions: Actions = {
 					seqNum = allocated.sequenceNumber;
 				}
 
+				await assertUniqueLetterNumber(tx, finalNumber, id);
+
 				await tx
 					.update(letters)
 					.set({
@@ -199,11 +203,20 @@ export const actions: Actions = {
 				}
 			});
 		} catch (err) {
-			const msg = err instanceof Error ? err.message : '';
-			if (msg.includes('Duplicate entry')) {
-				return fail(400, { error: `Nomor surat "${finalNumber}" sudah digunakan.` });
+			const e = err as { message?: string; code?: string; cause?: { code?: string; message?: string } };
+			const msg = e?.message || '';
+			const causeMsg = e?.cause?.message || '';
+			if (
+				e?.code === 'ER_DUP_ENTRY' ||
+				e?.cause?.code === 'ER_DUP_ENTRY' ||
+				msg.includes('Duplicate entry') ||
+				causeMsg.includes('Duplicate entry')
+			) {
+				return fail(400, {
+					error: `Nomor surat "${finalNumber}" sudah digunakan oleh surat lain. Silakan gunakan nomor lain atau kosongkan nomor manual.`
+				});
 			}
-			return fail(500, { error: msg || 'Gagal memperbarui surat.' });
+			return fail(500, { error: causeMsg || msg || 'Gagal memperbarui surat.' });
 		}
 
 		await logActivity({
@@ -241,36 +254,107 @@ export const actions: Actions = {
 		return { success: 'Nomor surat ditandai Dibatalkan dan tetap tercatat di arsip.' };
 	},
 
-	uploadScan: async ({ params, request, locals }) => {
+	uploadScan: async ({ params, request, locals, url }) => {
 		if (!locals.user) throw redirect(303, '/login');
 		const id = Number(params.id);
+		const [existing] = await db.select().from(letters).where(eq(letters.id, id)).limit(1);
+		if (!existing || existing.direction !== 'outgoing') {
+			return fail(404, { scanError: 'Surat keluar tidak ditemukan.' });
+		}
+
 		const formData = await request.formData();
 		const file = formData.get('scanFile');
+		const rawMode = String(formData.get('qrMode') || 'all');
+		const qrMode: PdfQrStampMode =
+			rawMode === 'last' || rawMode === 'none' ? rawMode : 'all';
 
 		if (!(file instanceof File) || file.size === 0) {
-			return fail(400, { error: 'Pilih berkas scan terlebih dahulu.' });
+			return fail(400, { scanError: 'Pilih berkas scan terlebih dahulu.' });
 		}
+
+		let verificationToken = existing.verificationToken;
+		if (!verificationToken && qrMode !== 'none') {
+			verificationToken = crypto.randomBytes(16).toString('hex');
+			await db
+				.update(letters)
+				.set({ verificationToken })
+				.where(eq(letters.id, id));
+		}
+
+		const baseOrigin = (process.env.ORIGIN || url.origin).replace(/\/$/, '');
+		const verificationUrl = verificationToken ? `${baseOrigin}/verifikasi/${verificationToken}` : '';
 
 		try {
 			await saveUploadedFile({
 				file,
 				category: 'scan',
 				letterId: id,
-				allowedKinds: ['pdf', 'png', 'jpg', 'webp']
+				allowedKinds: ['pdf', 'png', 'jpg', 'webp'],
+				transformBuffer: async (buffer, detectedKind) => {
+					if (detectedKind === 'pdf' && qrMode !== 'none' && verificationUrl) {
+						return stampQrOnPdf(buffer, verificationUrl, qrMode);
+					}
+					return buffer;
+				}
 			});
 		} catch (err) {
-			return fail(400, { error: err instanceof Error ? err.message : 'Gagal mengunggah scan.' });
+			return fail(400, {
+				scanError: err instanceof Error ? err.message : 'Gagal mengunggah scan.'
+			});
 		}
+
+		const qrSummaryNote =
+			qrMode === 'none' ? 'tanpa QR' : qrMode === 'last' ? 'QR halaman terakhir (PDF)' : 'QR setiap halaman (PDF)';
 
 		await logActivity({
 			userId: locals.user.id,
 			action: 'UPLOAD_OUTGOING_SCAN',
 			entityType: 'letters',
 			entityId: id,
-			summary: `Mengunggah scan final bertanda tangan untuk surat keluar #${id}`,
+			summary: `Mengunggah scan final bertanda tangan untuk surat keluar #${id} (${qrSummaryNote})`,
 			ipAddress: locals.clientIp
 		});
 
-		return { success: 'Scan versi final bertanda tangan berhasil diunggah.' };
+		return { scanSuccess: 'Scan versi final bertanda tangan berhasil diunggah.' };
+	},
+
+	deleteScan: async ({ params, request, locals }) => {
+		if (!locals.user) throw redirect(303, '/login');
+		const id = Number(params.id);
+		const formData = await request.formData();
+		const fileId = Number(formData.get('fileId'));
+
+		if (!Number.isInteger(fileId) || fileId <= 0) {
+			return fail(400, { scanError: 'ID berkas tidak valid.' });
+		}
+
+		const [fileRecord] = await db
+			.select()
+			.from(letterFiles)
+			.where(and(eq(letterFiles.id, fileId), eq(letterFiles.letterId, id)))
+			.limit(1);
+
+		if (!fileRecord) {
+			return fail(404, { scanError: 'Berkas tidak ditemukan.' });
+		}
+
+		try {
+			await fs.unlink(resolveSafeUploadPath(fileRecord.storedName));
+		} catch {
+			// Abaikan jika berkas fisik sudah tidak ada di disk
+		}
+
+		await db.delete(letterFiles).where(eq(letterFiles.id, fileId));
+
+		await logActivity({
+			userId: locals.user.id,
+			action: 'DELETE_OUTGOING_SCAN',
+			entityType: 'letters',
+			entityId: id,
+			summary: `Menghapus berkas "${fileRecord.originalName}" pada surat keluar #${id}`,
+			ipAddress: locals.clientIp
+		});
+
+		return { scanSuccess: `Berkas "${fileRecord.originalName}" berhasil dihapus.` };
 	}
 };

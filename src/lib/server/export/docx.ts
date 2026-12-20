@@ -482,7 +482,8 @@ export async function generateOutgoingLetterDocx(params: {
 		label: string,
 		signer: SignerInfo | null,
 		sigBuf: LoadedImg | null,
-		sigTransform?: ImageTransform
+		sigTransform?: ImageTransform,
+		showPositionBelow = false
 	) => {
 		const sc = sigTransform?.scale || 1;
 		return new TableCell({
@@ -519,7 +520,15 @@ export async function generateOutgoingLetterDocx(params: {
 							font: 'Arial'
 						})
 					]
-				})
+				}),
+				...(showPositionBelow && signer?.positionLabel
+					? [
+							new Paragraph({
+								alignment: AlignmentType.CENTER,
+								children: [new TextRun({ text: signer.positionLabel, size: bodySize, font: 'Arial' })]
+							})
+						]
+					: [])
 			]
 		});
 	};
@@ -548,7 +557,8 @@ export async function generateOutgoingLetterDocx(params: {
 								params.content.signer3Label || 'Mengetahui,',
 								s3,
 								s3Sig,
-								params.content.sig3Transform
+								params.content.sig3Transform,
+								true
 							),
 							new TableCell({ width: { size: 25, type: WidthType.PERCENTAGE }, borders: noBorders, children: [new Paragraph('')] })
 						]
@@ -654,10 +664,15 @@ export async function generateOutgoingLetterDocx(params: {
 									new Paragraph({
 										alignment: AlignmentType.RIGHT,
 										children: [
-											new ImageRun({
-												data: qrBuffer,
-												transformation: { width: 52, height: 52 },
-												type: 'png'
+											new ExternalHyperlink({
+												link: params.verificationUrl,
+												children: [
+													new ImageRun({
+														data: qrBuffer,
+														transformation: { width: 52, height: 52 },
+														type: 'png'
+													})
+												]
 											})
 										]
 									})

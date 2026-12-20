@@ -1,6 +1,6 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
-import { letterTypes, numberCounters, organizationSettings, sections } from './db/schema.js';
+import { letters, letterTypes, numberCounters, organizationSettings, sections } from './db/schema.js';
 import { toRomanMonth } from '../utils/date.js';
 
 export interface NumberingParams {
@@ -8,6 +8,38 @@ export interface NumberingParams {
 	month: number; // 1..12
 	sectionId: number;
 	letterTypeId: number;
+}
+
+export function isSpecialLetterNumber(letterNumber: string | null | undefined): boolean {
+	if (!letterNumber) return false;
+	return /^(istimewa|ist\.?)$/i.test(letterNumber.trim());
+}
+
+/**
+ * Memastikan nomor surat belum dipakai oleh surat lain,
+ * kecuali untuk nomor khusus seperti ISTIMEWA / IST yang boleh dipakai berulang.
+ */
+export async function assertUniqueLetterNumber(
+	executor: Pick<typeof db, 'select'>,
+	letterNumber: string | null | undefined,
+	excludeLetterId?: number
+): Promise<void> {
+	const cleaned = letterNumber?.trim();
+	if (!cleaned || isSpecialLetterNumber(cleaned)) return;
+
+	const condition = excludeLetterId
+		? and(eq(letters.letterNumber, cleaned), ne(letters.id, excludeLetterId))
+		: eq(letters.letterNumber, cleaned);
+
+	const [dup] = await executor
+		.select({ id: letters.id })
+		.from(letters)
+		.where(condition)
+		.limit(1);
+
+	if (dup) {
+		throw new Error(`Nomor surat "${cleaned}" sudah digunakan oleh surat lain.`);
+	}
 }
 
 export function buildFormattedLetterNumber(params: {

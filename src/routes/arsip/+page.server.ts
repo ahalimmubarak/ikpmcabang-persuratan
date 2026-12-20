@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { and, desc, eq, gte, inArray, like, lte, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, like, lte, or } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { letterFiles, letters, letterTypes } from '#lib/server/db/schema.js';
 import type { PageServerLoad } from './$types.js';
@@ -14,6 +14,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const dateFrom = url.searchParams.get('from') || '';
 	const dateTo = url.searchParams.get('to') || '';
 	const tag = url.searchParams.get('tag')?.trim() || '';
+	const perPage = 25;
+	const rawPage = Number(url.searchParams.get('page') || 1);
+	const currentPage = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
 
 	const conditions = [];
 	if (direction === 'incoming' || direction === 'outgoing') {
@@ -35,6 +38,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		);
 	}
 
+	const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+	const [{ total }] = await db.select({ total: count() }).from(letters).where(whereClause);
+	const totalItems = Number(total || 0);
+	const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+	const safePage = Math.min(currentPage, totalPages);
+
 	const rows = await db
 		.select({
 			id: letters.id,
@@ -49,9 +58,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		})
 		.from(letters)
 		.leftJoin(letterTypes, eq(letters.letterTypeId, letterTypes.id))
-		.where(conditions.length > 0 ? and(...conditions) : undefined)
+		.where(whereClause)
 		.orderBy(desc(letters.dateMasehi), desc(letters.id))
-		.limit(200);
+		.limit(perPage)
+		.offset((safePage - 1) * perPage);
 
 	const letterIds = rows.map((r) => r.id);
 	const filesMap: Record<number, Array<{ id: number; originalName: string; mimeType: string }>> = {};
@@ -81,6 +91,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		items: rows,
 		filesMap,
 		types,
+		pagination: { currentPage: safePage, totalPages, totalItems, perPage },
 		filters: { q, direction, status, typeId, dateFrom, dateTo, tag }
 	};
 };

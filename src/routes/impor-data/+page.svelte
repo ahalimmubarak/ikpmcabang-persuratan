@@ -3,6 +3,8 @@
 	import type { ActionData } from './$types.js';
 
 	let { form }: { form: ActionData } = $props();
+	let previewing = $state(false);
+	let committing = $state(false);
 </script>
 
 <div class="space-y-6 max-w-5xl">
@@ -26,10 +28,29 @@
 		<div class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700">{form.success}</div>
 	{/if}
 
-	<form method="POST" action="?/preview" enctype="multipart/form-data" use:enhance class="bg-white rounded-xl border border-slate-200 p-6 flex flex-wrap items-center gap-4">
+	<form
+		method="POST"
+		action="?/preview"
+		enctype="multipart/form-data"
+		use:enhance={() => {
+			previewing = true;
+			return async ({ update }) => {
+				try {
+					await update();
+				} finally {
+					previewing = false;
+				}
+			};
+		}}
+		class="bg-white rounded-xl border border-slate-200 p-6 flex flex-wrap items-center gap-4"
+	>
 		<input name="importFile" type="file" accept=".xlsx,.csv" required class="text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 py-2 file:text-xs file:font-medium" />
-		<button type="submit" class="rounded-lg bg-blue-900 px-5 py-2 text-sm font-medium text-white hover:bg-blue-800 cursor-pointer">
-			Unggah & Pratinjau
+		<button
+			type="submit"
+			disabled={previewing}
+			class="rounded-lg bg-blue-900 px-5 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60 cursor-pointer"
+		>
+			{previewing ? 'Memproses...' : 'Unggah & Pratinjau'}
 		</button>
 	</form>
 
@@ -41,10 +62,27 @@
 					Pratinjau: <strong>{form.previewRows.length}</strong> baris ditemukan (<strong>{validCount}</strong> valid).
 				</div>
 				{#if validCount > 0}
-					<form method="POST" action="?/commit" use:enhance>
+					<form
+						method="POST"
+						action="?/commit"
+						use:enhance={() => {
+							committing = true;
+							return async ({ update }) => {
+								try {
+									await update();
+								} finally {
+									committing = false;
+								}
+							};
+						}}
+					>
 						<input type="hidden" name="rowsJson" value={JSON.stringify(form.previewRows)} />
-						<button type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-600 cursor-pointer">
-							Konfirmasi & Simpan {validCount} Baris Valid
+						<button
+							type="submit"
+							disabled={committing}
+							class="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-600 disabled:opacity-60 cursor-pointer"
+						>
+							{committing ? 'Menyimpan...' : `Konfirmasi & Simpan ${validCount} Baris Valid`}
 						</button>
 					</form>
 				{/if}
